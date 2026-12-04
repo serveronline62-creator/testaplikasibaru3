@@ -3,305 +3,227 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Nota Kita · Input Nota & Hitung Otomatis</title>
+<title>Nota Kita · Auto Deteksi Total + Fee Transfer</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; }
     body { background: #f0f2f5; display: flex; min-height: 100vh; }
-
-    /* ================= LOGIN ================= */
     body.not-logged-in .sidebar, body.not-logged-in .main-content { display: none !important; }
-    .login-overlay {
-        position: fixed; inset: 0;
-        background: radial-gradient(circle at 20% 20%, #134a3b 0%, #0b2b3d 55%, #061a25 100%);
-        display: none; align-items: center; justify-content: center; padding: 1.2rem; z-index: 5000;
-    }
+    .login-overlay { position: fixed; inset: 0; background: radial-gradient(circle at 20% 20%, #134a3b 0%, #0b2b3d 55%, #061a25 100%); display: none; align-items: center; justify-content: center; padding: 1.2rem; z-index: 5000; }
     .login-overlay.show { display: flex; }
-    .login-card {
-        width: 100%; max-width: 400px; background: rgba(255,255,255,0.97);
-        border-radius: 26px; padding: 2.2rem 2rem 1.6rem;
-        box-shadow: 0 30px 70px rgba(0,0,0,0.45); animation: slideUp 0.35s ease;
-    }
+    .login-card { width: 100%; max-width: 400px; background: rgba(255,255,255,0.97); border-radius: 26px; padding: 2.2rem 2rem 1.6rem; box-shadow: 0 30px 70px rgba(0,0,0,0.45); animation: slideUp 0.35s ease; }
     .login-brand { text-align: center; margin-bottom: 1.4rem; }
-    .login-brand i {
-        font-size: 2.4rem; color: #1c5f4e; background: #e2f0ee;
-        width: 74px; height: 74px; border-radius: 50%;
-        display: inline-flex; align-items: center; justify-content: center; margin-bottom: 0.7rem;
-    }
+    .login-brand i { font-size: 2.4rem; color: #1c5f4e; background: #e2f0ee; width: 74px; height: 74px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 0.7rem; }
     .login-brand h1 { font-size: 1.5rem; color: #0b2b3d; font-weight: 700; }
     .login-brand p { font-size: 0.8rem; color: #6a7e94; margin-top: 2px; }
     .login-card label { display: block; font-size: 0.78rem; font-weight: 600; color: #1d3b4f; margin: 0.7rem 0 0.3rem; }
-    .login-input {
-        display: flex; align-items: center; gap: 10px; background: #f5f8fc;
-        border: 1px solid #d6e0ec; border-radius: 40px; padding: 0.55rem 1rem; transition: 0.15s;
-    }
+    .login-input { display: flex; align-items: center; gap: 10px; background: #f5f8fc; border: 1px solid #d6e0ec; border-radius: 40px; padding: 0.55rem 1rem; transition: 0.15s; }
     .login-input:focus-within { border-color: #1c5f4e; background: #fff; box-shadow: 0 0 0 3px rgba(28,95,78,0.15); }
     .login-input > i { color: #7b8fa5; font-size: 0.9rem; }
     .login-input input { flex: 1; border: none; background: transparent; outline: none; font-size: 0.9rem; color: #0b2b3d; }
     .toggle-pass { background: none; border: none; cursor: pointer; color: #7b8fa5; }
-    .toggle-pass:hover { color: #1c5f4e; }
     .login-error { min-height: 18px; color: #e74c3c; font-size: 0.78rem; margin-top: 0.5rem; text-align: center; }
-    .btn-login {
-        width: 100%; margin-top: 0.6rem; background: #1c5f4e; color: white; border: none;
-        padding: 0.75rem; border-radius: 40px; font-size: 0.92rem; font-weight: 600;
-        cursor: pointer; transition: 0.15s; display: flex; align-items: center; justify-content: center; gap: 8px;
-        box-shadow: 0 8px 18px rgba(28,95,78,0.28);
-    }
-    .btn-login:hover:not(:disabled) { background: #134a3b; transform: translateY(-1px); }
+    .btn-login { width: 100%; margin-top: 0.6rem; background: #1c5f4e; color: white; border: none; padding: 0.75rem; border-radius: 40px; font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: 0.15s; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 8px 18px rgba(28,95,78,0.28); }
+    .btn-login:hover:not(:disabled) { background: #134a3b; }
     .btn-login:disabled { opacity: 0.7; cursor: not-allowed; }
     .login-links { text-align: center; margin-top: 0.9rem; }
-    .login-links a { font-size: 0.78rem; color: #2a7f6e; text-decoration: none; font-weight: 500; }
-    .login-links a:hover { text-decoration: underline; }
+    .login-links a { font-size: 0.78rem; color: #2a7f6e; text-decoration: none; }
     .login-footer { text-align: center; font-size: 0.7rem; color: #9aa9ba; margin-top: 1.4rem; padding-top: 0.9rem; border-top: 1px solid #e9edf4; }
-
-    /* ================= SIDEBAR ================= */
-    .sidebar {
-        width: 250px; background: #0b2b3d; color: white; padding: 1.6rem 1.1rem;
-        display: flex; flex-direction: column; position: fixed; top: 0; left: 0;
-        height: 100vh; overflow-y: auto; z-index: 100;
-        box-shadow: 4px 0 20px rgba(0,0,0,0.15); transition: transform 0.3s ease;
-    }
+    .sidebar { width: 250px; background: #0b2b3d; color: white; padding: 1.6rem 1.1rem; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; overflow-y: auto; z-index: 100; box-shadow: 4px 0 20px rgba(0,0,0,0.15); transition: transform 0.3s ease; }
     .sidebar-brand { display: flex; align-items: center; gap: 12px; padding-bottom: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 1.5rem; }
     .sidebar-brand i { font-size: 2rem; color: #5bc0a8; }
     .sidebar-brand h2 { font-size: 1.2rem; font-weight: 600; }
     .sidebar-brand .rt-badge { font-size: 0.66rem; background: rgba(91,192,168,0.25); padding: 0.15rem 0.7rem; border-radius: 40px; color: #5bc0a8; margin-top: 3px; display: inline-block; }
     .sidebar-menu { flex: 1; display: flex; flex-direction: column; gap: 4px; }
     .sidebar-menu .menu-label { font-size: 0.68rem; text-transform: uppercase; color: rgba(255,255,255,0.35); letter-spacing: 1px; padding: 0.8rem 0.6rem 0.3rem; font-weight: 600; }
-    .sidebar-menu .menu-item {
-        display: flex; align-items: center; gap: 13px; padding: 0.65rem 0.9rem;
-        border-radius: 12px; color: rgba(255,255,255,0.7); cursor: pointer; transition: 0.2s;
-        font-weight: 500; font-size: 0.88rem; border: none; background: transparent;
-        width: 100%; text-align: left;
-    }
-    .sidebar-menu .menu-item i { width: 20px; text-align: center; font-size: 1rem; color: rgba(255,255,255,0.5); transition: 0.2s; }
+    .sidebar-menu .menu-item { display: flex; align-items: center; gap: 13px; padding: 0.65rem 0.9rem; border-radius: 12px; color: rgba(255,255,255,0.7); cursor: pointer; font-weight: 500; font-size: 0.88rem; border: none; background: transparent; width: 100%; text-align: left; }
+    .sidebar-menu .menu-item i { width: 20px; text-align: center; font-size: 1rem; color: rgba(255,255,255,0.5); }
     .sidebar-menu .menu-item:hover { background: rgba(255,255,255,0.08); color: white; }
-    .sidebar-menu .menu-item:hover i { color: #5bc0a8; }
     .sidebar-menu .menu-item.active { background: rgba(91,192,168,0.2); color: white; box-shadow: inset 3px 0 0 #5bc0a8; }
     .sidebar-menu .menu-item.active i { color: #5bc0a8; }
     .sidebar-footer { border-top: 1px solid rgba(255,255,255,0.08); padding-top: 1rem; margin-top: 0.5rem; font-size: 0.68rem; color: rgba(255,255,255,0.35); text-align: center; }
-
-    /* ================= MAIN ================= */
     .main-content { margin-left: 250px; flex: 1; padding: 1.8rem 2rem 2rem 2.2rem; min-height: 100vh; }
-    .top-header {
-        display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;
-        padding-bottom: 1.1rem; border-bottom: 2px solid #e9edf4; flex-wrap: wrap; gap: 0.8rem;
-    }
+    .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; padding-bottom: 1.1rem; border-bottom: 2px solid #e9edf4; flex-wrap: wrap; gap: 0.8rem; }
     .top-header-left { display: flex; align-items: center; gap: 14px; }
     .top-header .page-title { font-size: 1.35rem; font-weight: 600; color: #0b2b3d; }
     .top-header .page-title i { color: #2a7f6e; margin-right: 8px; }
-    .top-header .user-info {
-        display: flex; align-items: center; gap: 10px; background: white;
-        padding: 0.3rem 1rem 0.3rem 0.7rem; border-radius: 60px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-    }
+    .top-header .user-info { display: flex; align-items: center; gap: 10px; background: white; padding: 0.3rem 1rem 0.3rem 0.7rem; border-radius: 60px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
     .top-header .user-info > i { font-size: 1.25rem; color: #2a7f6e; background: #e2f0ee; padding: 5px; border-radius: 50%; }
     .top-header .user-info .user-email { font-size: 0.72rem; color: #6a7e94; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .btn-logout {
-        background: #fdecea; border: none; color: #c0392b; width: 32px; height: 32px;
-        border-radius: 50%; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
-        transition: 0.15s; flex-shrink: 0;
-    }
-    .btn-logout:hover { background: #e74c3c; color: white; }
+    .btn-logout { background: #fdecea; border: none; color: #c0392b; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .hamburger { display: none; background: none; border: none; font-size: 1.5rem; color: #0b2b3d; cursor: pointer; }
-
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-    .stat-card {
-        background: white; border-radius: 18px; padding: 1.1rem; border: 1px solid #e9edf4;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; align-items: center; gap: 12px;
-    }
-    .stat-card .stat-icon {
-        width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
-        font-size: 1.3rem; background: #e8f4f0; color: #1c5f4e; flex-shrink: 0;
-    }
+    .stat-card { background: white; border-radius: 18px; padding: 1.1rem; border: 1px solid #e9edf4; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; align-items: center; gap: 12px; }
+    .stat-card .stat-icon { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; background: #e8f4f0; color: #1c5f4e; flex-shrink: 0; }
     .stat-card .stat-info .angka { font-size: 1.35rem; font-weight: 700; color: #0b2b3d; line-height: 1.2; word-break: break-all; }
     .stat-card .stat-info .label { font-size: 0.76rem; color: #6a7e94; font-weight: 500; }
-
-    .toolbar {
-        display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
-        background: white; padding: 0.9rem 1.1rem; border-radius: 16px;
-        border: 1px solid #e9edf4; margin-bottom: 1.3rem;
-    }
-    .toolbar input, .toolbar select {
-        padding: 0.45rem 1rem; border-radius: 40px; border: 1px solid #d0dbe9;
-        font-size: 0.85rem; background: #fafcff; outline: none; transition: 0.15s;
-    }
-    .toolbar input:focus, .toolbar select:focus { border-color: #1c5f4e; box-shadow: 0 0 0 3px rgba(28,95,78,0.12); }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; background: white; padding: 0.9rem 1.1rem; border-radius: 16px; border: 1px solid #e9edf4; margin-bottom: 1.3rem; }
+    .toolbar input, .toolbar select { padding: 0.45rem 1rem; border-radius: 40px; border: 1px solid #d0dbe9; font-size: 0.85rem; background: #fafcff; outline: none; }
     .toolbar #searchNota { flex: 1; min-width: 160px; }
-    .btn { border: none; border-radius: 40px; font-weight: 600; font-size: 0.82rem; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 7px; padding: 0.5rem 1.2rem; }
+    .btn { border: none; border-radius: 40px; font-weight: 600; font-size: 0.82rem; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 0.5rem 1.2rem; }
     .btn-primary { background: #1c5f4e; color: white; box-shadow: 0 4px 10px rgba(28,95,78,0.25); }
-    .btn-primary:hover { background: #134a3b; transform: translateY(-1px); }
+    .btn-primary:hover { background: #134a3b; }
     .btn-excel { background: #27ae60; color: white; }
-    .btn-excel:hover { background: #1e8449; }
-    .btn-ghost { background: #e9eef6; color: #2a445a; }
-    .btn-ghost:hover { background: #d5deea; }
-
     .nota-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.2rem; }
-    .nota-card {
-        background: white; border-radius: 18px; border: 1px solid #e9edf4; overflow: hidden;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: flex; flex-direction: column; transition: 0.2s;
-    }
+    .nota-card { background: white; border-radius: 18px; border: 1px solid #e9edf4; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: flex; flex-direction: column; transition: 0.2s; }
     .nota-card:hover { box-shadow: 0 10px 26px rgba(0,0,0,0.1); transform: translateY(-3px); }
-    .nota-thumb { height: 150px; background: #e8f4f0; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
+    .nota-thumb { height: 150px; background: #e8f4f0; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; position: relative; }
     .nota-thumb img { width: 100%; height: 100%; object-fit: cover; }
     .nota-thumb i { font-size: 2.6rem; color: #9bc7bb; }
+    .nota-thumb .auto-badge { position: absolute; top: 8px; left: 8px; background: rgba(108,52,131,0.92); color: white; padding: 0.2rem 0.6rem; border-radius: 40px; font-size: 0.65rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
+    .nota-thumb .transfer-badge { position: absolute; top: 8px; right: 8px; background: rgba(41,128,185,0.95); color: white; padding: 0.2rem 0.6rem; border-radius: 40px; font-size: 0.65rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
     .nota-body { padding: 0.9rem 1.1rem 1rem; flex: 1; display: flex; flex-direction: column; gap: 4px; }
     .nota-toko { font-weight: 700; color: #0b2b3d; font-size: 1rem; }
     .nota-meta { font-size: 0.76rem; color: #6a7e94; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .nota-meta i { color: #2a7f6e; }
     .nota-total { font-size: 1.2rem; font-weight: 700; color: #1c5f4e; margin-top: 4px; }
     .nota-actions { display: flex; gap: 6px; padding: 0 1.1rem 1rem; flex-wrap: wrap; }
-    .btn-mini {
-        border: none; border-radius: 40px; font-size: 0.68rem; font-weight: 600; cursor: pointer;
-        padding: 0.28rem 0.8rem; display: inline-flex; align-items: center; gap: 4px; transition: 0.12s;
-    }
+    .btn-mini { border: none; border-radius: 40px; font-size: 0.68rem; font-weight: 600; cursor: pointer; padding: 0.28rem 0.8rem; display: inline-flex; align-items: center; gap: 4px; }
     .btn-mini.detail { background: #e3eaf9; color: #1f4780; }
-    .btn-mini.detail:hover { background: #cfdcf5; }
     .btn-mini.edit { background: #e9eef6; color: #1f3d58; }
-    .btn-mini.edit:hover { background: #d5deea; }
     .btn-mini.hapus { background: #fdecea; color: #c0392b; }
-    .btn-mini.hapus:hover { background: #e74c3c; color: white; }
-
-    .empty-state {
-        grid-column: 1 / -1; text-align: center; padding: 3rem 1rem; color: #6a7e94;
-        background: white; border-radius: 18px; border: 1px dashed #cfdae6;
-    }
+    .empty-state { grid-column: 1 / -1; text-align: center; padding: 3rem 1rem; color: #6a7e94; background: white; border-radius: 18px; border: 1px dashed #cfdae6; }
     .empty-state i { font-size: 2.6rem; color: #b9cdc7; display: block; margin-bottom: 0.7rem; }
-
-    /* ================= MODAL ================= */
-    .modal-overlay {
-        position: fixed; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(3px);
-        display: none; align-items: center; justify-content: center; z-index: 999; padding: 1rem;
-    }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; z-index: 999; padding: 1rem; }
     .modal-overlay.show { display: flex; }
-    .modal-box {
-        background: white; max-width: 640px; width: 100%; border-radius: 24px;
-        padding: 1.8rem 1.7rem; box-shadow: 0 30px 50px rgba(0,0,0,0.3);
-        animation: slideUp 0.25s ease; max-height: 92vh; overflow-y: auto;
-    }
+    .modal-box { background: white; max-width: 640px; width: 100%; border-radius: 24px; padding: 1.8rem 1.7rem; box-shadow: 0 30px 50px rgba(0,0,0,0.3); animation: slideUp 0.25s ease; max-height: 92vh; overflow-y: auto; }
     .modal-box.wide { max-width: 820px; }
     @keyframes slideUp { 0% { transform: translateY(30px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
-    .modal-box h2 {
-        margin-bottom: 1.1rem; font-weight: 600; color: #0b2b3d;
-        display: flex; gap: 9px; align-items: center; font-size: 1.15rem;
-    }
+    .modal-box h2 { margin-bottom: 1.1rem; font-weight: 600; color: #0b2b3d; display: flex; gap: 9px; align-items: center; font-size: 1.15rem; }
     .modal-box label { font-weight: 600; color: #1d3b4f; display: block; margin: 0.6rem 0 0.25rem; font-size: 0.78rem; }
-    .modal-box input, .modal-box select, .modal-box textarea {
-        width: 100%; padding: 0.5rem 1rem; border-radius: 40px; border: 1px solid #d0dbe9;
-        font-size: 0.86rem; background: #fafcff; transition: 0.1s; outline: none;
-    }
+    .modal-box input, .modal-box select, .modal-box textarea { width: 100%; padding: 0.5rem 1rem; border-radius: 40px; border: 1px solid #d0dbe9; font-size: 0.86rem; background: #fafcff; outline: none; }
     .modal-box textarea { border-radius: 16px; min-height: 70px; resize: vertical; }
-    .modal-box input:focus, .modal-box select:focus, .modal-box textarea:focus {
-        border-color: #1c5f4e; box-shadow: 0 0 0 3px rgba(28,95,78,0.13);
-    }
+    .modal-box input:focus, .modal-box select:focus, .modal-box textarea:focus { border-color: #1c5f4e; box-shadow: 0 0 0 3px rgba(28,95,78,0.13); }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
     @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
     .modal-actions { display: flex; gap: 10px; margin-top: 1.2rem; justify-content: flex-end; flex-wrap: wrap; }
-    .modal-actions button {
-        padding: 0.5rem 1.4rem; border-radius: 60px; border: none;
-        font-weight: 600; cursor: pointer; transition: 0.1s; font-size: 0.82rem;
-    }
+    .modal-actions button { padding: 0.5rem 1.4rem; border-radius: 60px; border: none; font-weight: 600; cursor: pointer; font-size: 0.82rem; }
     .btn-batal { background: #e9eef6; color: #2a445a; }
-    .btn-batal:hover { background: #d5deea; }
     .btn-simpan { background: #1c5f4e; color: white; box-shadow: 0 4px 10px rgba(28,95,78,0.22); }
-    .btn-simpan:hover { background: #134a3b; }
     .btn-simpan:disabled { opacity: 0.6; cursor: not-allowed; }
-
-    /* foto */
-    .foto-drop {
-        border: 2px dashed #cfdae6; border-radius: 16px; padding: 1.2rem; text-align: center;
-        background: #f8fbfd; cursor: pointer; transition: 0.15s; color: #6a7e94; font-size: 0.82rem;
-    }
+    .foto-drop { border: 2px dashed #cfdae6; border-radius: 16px; padding: 1.2rem; text-align: center; background: #f8fbfd; cursor: pointer; color: #6a7e94; font-size: 0.82rem; }
     .foto-drop:hover { border-color: #2a7f6e; background: #f0f8f5; color: #1c5f4e; }
     .foto-drop i { font-size: 1.5rem; display: block; margin-bottom: 0.35rem; color: #9bc7bb; }
     .foto-preview { position: relative; margin-top: 0.7rem; border-radius: 14px; overflow: hidden; border: 1px solid #dde3ed; background: #f0f2f5; }
     .foto-preview img { width: 100%; max-height: 240px; object-fit: contain; display: block; }
-    .foto-preview .btn-hapus-foto {
-        position: absolute; top: 8px; right: 8px; background: rgba(231,76,60,0.95); color: white;
-        border: none; border-radius: 40px; padding: 0.3rem 0.75rem; font-size: 0.72rem;
-        font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
-    }
-    .foto-preview .btn-hapus-foto:hover { background: #c0392b; }
+    .foto-preview .btn-hapus-foto { position: absolute; top: 8px; right: 8px; background: rgba(231,76,60,0.95); color: white; border: none; border-radius: 40px; padding: 0.3rem 0.75rem; font-size: 0.72rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .btn-scan { width: 100%; margin-top: 0.6rem; background: linear-gradient(135deg, #6c3483 0%, #4a2160 100%); color: white; border: none; padding: 0.6rem 1rem; border-radius: 40px; font-size: 0.85rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 12px rgba(108,52,131,0.3); }
+    .btn-scan:disabled { opacity: 0.6; cursor: not-allowed; }
+    #ocrProgress { margin-top: 0.7rem; display: none; }
+    #ocrProgress .progress-bar { width: 100%; height: 8px; background: #e9edf4; border-radius: 4px; overflow: hidden; }
+    #ocrProgress .progress-fill { height: 100%; background: linear-gradient(90deg, #5bc0a8, #1c5f4e); transition: width 0.3s ease; width: 0%; }
+    #ocrProgress .progress-text { font-size: 0.76rem; color: #4a6a7a; margin-top: 0.3rem; text-align: center; }
 
-    /* item rows */
-    .items-head {
-        display: grid; grid-template-columns: 1fr 64px 108px 108px 34px; gap: 8px;
-        font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.4px;
-        color: #6a7e94; font-weight: 700; margin-top: 0.9rem; padding: 0 4px;
+    /* ===== OCR result (standard) ===== */
+    .ocr-banner { margin-top: 1rem; background: linear-gradient(135deg, #e8f4f0 0%, #f0f9f5 100%); border: 2px solid #5bc0a8; border-radius: 16px; padding: 1rem 1.1rem; animation: slideUp 0.3s ease; }
+    .ocr-banner.empty { background: #fff8e5; border-color: #f0ad4e; }
+    .ocr-banner-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: #1c5f4e; font-weight: 700; margin-bottom: 0.6rem; font-size: 0.92rem; }
+    .ocr-applied-badge { margin-left: auto; background: #1c5f4e; color: white; padding: 0.15rem 0.6rem; border-radius: 40px; font-size: 0.68rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+    .ocr-total { display: flex; justify-content: space-between; align-items: baseline; background: white; padding: 0.7rem 0.9rem; border-radius: 12px; margin-bottom: 0.5rem; border: 1px solid #d4ece4; }
+    .ocr-total-label { font-size: 0.78rem; color: #4a6a7a; font-weight: 600; }
+    .ocr-total-value { font-size: 1.35rem; font-weight: 700; color: #1c5f4e; }
+    .ocr-info { font-size: 0.75rem; color: #4a6a7a; margin-bottom: 0.6rem; line-height: 1.5; }
+    .ocr-sub { font-size: 0.76rem; color: #6a7e94; margin-top: 3px; }
+    .ocr-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-ocr-apply { background: #1c5f4e; color: white; border: none; padding: 0.42rem 0.9rem; border-radius: 40px; font-size: 0.76rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .btn-ocr-items { background: #2a7f6e; color: white; border: none; padding: 0.42rem 0.9rem; border-radius: 40px; font-size: 0.76rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .btn-ocr-close { background: #e9eef6; color: #4a6a7a; border: none; padding: 0.42rem 0.9rem; border-radius: 40px; font-size: 0.76rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+
+    /* ===== TRANSFER BANNER (NEW) ===== */
+    .ocr-transfer-banner {
+        margin-top: 1rem;
+        background: linear-gradient(135deg, #e8f0f9 0%, #d8e8f5 100%);
+        border: 2px solid #2980b9;
+        border-radius: 16px;
+        padding: 1rem 1.1rem;
+        animation: slideUp 0.3s ease;
     }
-    .item-row {
-        display: grid; grid-template-columns: 1fr 64px 108px 108px 34px; gap: 8px;
-        align-items: center; margin-top: 6px;
+    .ocr-transfer-banner .transfer-head {
+        display: flex; align-items: center; gap: 8px;
+        color: #1a4d7a; font-weight: 700; margin-bottom: 0.7rem;
+        font-size: 0.92rem; flex-wrap: wrap;
     }
+    .ocr-transfer-banner .transfer-head i.fa-building-columns {
+        font-size: 1.15rem; color: #2980b9;
+    }
+    .ocr-transfer-banner .bank-badge {
+        margin-left: auto; background: #2980b9; color: white;
+        padding: 0.18rem 0.7rem; border-radius: 40px;
+        font-size: 0.72rem; font-weight: 700;
+        letter-spacing: 0.3px;
+    }
+    .transfer-detail {
+        background: white; border-radius: 12px; padding: 0.7rem 1rem;
+        border: 1px solid #d0e0f0;
+    }
+    .transfer-detail .row {
+        display: flex; justify-content: space-between; padding: 0.32rem 0;
+        font-size: 0.86rem; color: #2a445a;
+    }
+    .transfer-detail .row.admin { color: #a1581c; font-weight: 600; }
+    .transfer-detail .row.admin .fee-value { color: #d35400; }
+    .transfer-detail .row.total {
+        border-top: 2px dashed #cfdae6; margin-top: 0.35rem; padding-top: 0.6rem;
+        font-size: 1.15rem; font-weight: 700; color: #1a4d7a;
+    }
+    .transfer-note {
+        font-size: 0.72rem; color: #4a6a7a; margin-top: 0.7rem;
+        padding: 0.5rem 0.75rem; background: rgba(255,255,255,0.7);
+        border-radius: 8px; display: flex; align-items: center; gap: 6px;
+        line-height: 1.5;
+    }
+    .transfer-note i { color: #2980b9; }
+    .transfer-note b { color: #1a4d7a; }
+    .transfer-auto-applied {
+        margin-left: auto; background: #27ae60; color: white;
+        padding: 0.15rem 0.6rem; border-radius: 40px;
+        font-size: 0.68rem; font-weight: 600;
+        display: inline-flex; align-items: center; gap: 4px;
+    }
+
+    /* Deteksi info di detail */
+    .detection-info { background: #f0e6f9; color: #4a2160; padding: 0.6rem 0.95rem; border-radius: 10px; font-size: 0.78rem; margin-top: 0.7rem; display: flex; align-items: center; gap: 6px; border: 1px solid #dcc6e8; flex-wrap: wrap; }
+    .transfer-detail-info { background: #e8f0f9; color: #1a4d7a; padding: 0.7rem 1rem; border-radius: 10px; font-size: 0.82rem; margin-top: 0.7rem; border: 1px solid #b8d4e8; }
+    .transfer-detail-info .t-row { display: flex; justify-content: space-between; padding: 0.2rem 0; }
+    .transfer-detail-info .t-row.fee { color: #d35400; font-weight: 600; }
+    .transfer-detail-info .t-row.total { border-top: 1px dashed #b8d4e8; margin-top: 0.35rem; padding-top: 0.4rem; font-size: 1rem; font-weight: 700; color: #1a4d7a; }
+
+    .items-head { display: grid; grid-template-columns: 1fr 64px 108px 108px 34px; gap: 8px; font-size: 0.68rem; text-transform: uppercase; color: #6a7e94; font-weight: 700; margin-top: 0.9rem; padding: 0 4px; }
+    .item-row { display: grid; grid-template-columns: 1fr 64px 108px 108px 34px; gap: 8px; align-items: center; margin-top: 6px; }
     .item-row input { border-radius: 10px !important; padding: 0.42rem 0.6rem !important; font-size: 0.82rem !important; }
-    .item-row .item-subtotal {
-        font-size: 0.8rem; font-weight: 600; color: #1c5f4e; text-align: right;
-        padding-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .btn-hapus-item {
-        background: #fdecea; color: #c0392b; border: none; width: 30px; height: 30px;
-        border-radius: 50%; cursor: pointer; font-size: 0.8rem; transition: 0.12s;
-    }
-    .btn-hapus-item:hover { background: #e74c3c; color: white; }
-    .btn-add-item {
-        margin-top: 0.7rem; background: #e8f4f0; color: #1c5f4e; border: none;
-        padding: 0.42rem 1rem; border-radius: 40px; font-weight: 600; font-size: 0.78rem;
-        cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.12s;
-    }
-    .btn-add-item:hover { background: #d3ece4; }
-
-    .ringkasan {
-        margin-top: 1.1rem; background: #f8fbfd; border: 1px solid #e2ebf3;
-        border-radius: 16px; padding: 1rem 1.2rem;
-    }
+    .item-row .item-subtotal { font-size: 0.8rem; font-weight: 600; color: #1c5f4e; text-align: right; padding-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .btn-hapus-item { background: #fdecea; color: #c0392b; border: none; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 0.8rem; }
+    .btn-add-item { margin-top: 0.7rem; background: #e8f4f0; color: #1c5f4e; border: none; padding: 0.42rem 1rem; border-radius: 40px; font-weight: 600; font-size: 0.78rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .ringkasan { margin-top: 1.1rem; background: #f8fbfd; border: 1px solid #e2ebf3; border-radius: 16px; padding: 1rem 1.2rem; }
     .ringkasan .baris { display: flex; justify-content: space-between; font-size: 0.85rem; color: #2a445a; padding: 0.22rem 0; }
-    .ringkasan .baris.total {
-        border-top: 2px dashed #cfdae6; margin-top: 0.5rem; padding-top: 0.6rem;
-        font-size: 1.1rem; font-weight: 700; color: #1c5f4e;
-    }
+    .ringkasan .baris.total { border-top: 2px dashed #cfdae6; margin-top: 0.5rem; padding-top: 0.6rem; font-size: 1.1rem; font-weight: 700; color: #1c5f4e; }
     .ringkasan .diskon-pajak { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 0.6rem; }
     @media (max-width: 600px) { .ringkasan .diskon-pajak { grid-template-columns: 1fr; } }
-
-    /* detail / struk */
     .receipt { background: white; padding: 6px; }
     .receipt-head { text-align: center; border-bottom: 2px dashed #cfdae6; padding-bottom: 0.7rem; margin-bottom: 0.9rem; }
     .receipt-head h2 { justify-content: center; font-size: 1.25rem; color: #0b2b3d; margin-bottom: 2px; }
     .receipt-head .tgl { font-size: 0.8rem; color: #6a7e94; }
     .receipt-img { width: 100%; max-height: 300px; object-fit: contain; border-radius: 12px; border: 1px solid #e2ebf3; margin-bottom: 0.9rem; background: #f8fbfd; }
     .receipt table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    .receipt th {
-        background: #e9f0f5; padding: 0.5rem 0.6rem; text-align: left; font-size: 0.72rem;
-        text-transform: uppercase; letter-spacing: 0.3px; color: #1d3b4f; border-bottom: 2px solid #c8d4e3;
-    }
+    .receipt th { background: #e9f0f5; padding: 0.5rem 0.6rem; text-align: left; font-size: 0.72rem; text-transform: uppercase; color: #1d3b4f; border-bottom: 2px solid #c8d4e3; }
     .receipt td { padding: 0.45rem 0.6rem; border-bottom: 1px solid #eef3f8; color: #1a3145; }
     .receipt td.num { text-align: right; white-space: nowrap; }
-    .receipt tfoot td { font-weight: 700; border-bottom: none; }
     .receipt .sum-row { display: flex; justify-content: space-between; font-size: 0.85rem; color: #2a445a; padding: 0.22rem 0; }
     .receipt .sum-row.grand { border-top: 2px dashed #cfdae6; margin-top: 0.4rem; padding-top: 0.55rem; font-size: 1.1rem; font-weight: 700; color: #1c5f4e; }
     .receipt .catatan { margin-top: 0.9rem; font-size: 0.8rem; color: #4a6a7a; background: #f8fbfd; border-radius: 10px; padding: 0.6rem 0.9rem; border: 1px solid #e2ebf3; }
-
-    .toast {
-        position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px);
-        background: #0b2b3d; color: white; padding: 0.7rem 1.4rem; border-radius: 40px;
-        font-size: 0.85rem; font-weight: 500; opacity: 0; pointer-events: none;
-        transition: 0.25s; z-index: 9000; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-    }
+    .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); background: #0b2b3d; color: white; padding: 0.7rem 1.4rem; border-radius: 40px; font-size: 0.85rem; font-weight: 500; opacity: 0; pointer-events: none; transition: 0.25s; z-index: 9000; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .toast.err { background: #c0392b; }
-
-    .loading-spinner {
-        display: inline-block; width: 15px; height: 15px;
-        border: 2px solid #e9edf4; border-top: 2px solid #1c5f4e;
-        border-radius: 50%; animation: spin 0.8s linear infinite;
-    }
+    .loading-spinner { display: inline-block; width: 15px; height: 15px; border: 2px solid #e9edf4; border-top: 2px solid #1c5f4e; border-radius: 50%; animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
-
     .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: 99; }
     .sidebar-overlay.show { display: block; }
-
     @media (max-width: 820px) {
         .sidebar { transform: translateX(-100%); }
         .sidebar.open { transform: translateX(0); }
@@ -318,13 +240,12 @@
 </head>
 <body class="not-logged-in">
 
-<!-- ============ LOGIN ============ -->
 <div class="login-overlay show" id="loginScreen">
     <div class="login-card">
         <div class="login-brand">
             <i class="fas fa-receipt"></i>
             <h1>Nota Kita</h1>
-            <p>Input Nota · Hitung Otomatis</p>
+            <p>Auto Deteksi · Fee Transfer Otomatis</p>
         </div>
         <form id="loginForm">
             <label for="loginUsername">Username / Email</label>
@@ -336,7 +257,7 @@
             <div class="login-input">
                 <i class="fas fa-lock"></i>
                 <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" required />
-                <button type="button" class="toggle-pass" id="togglePassword" title="Lihat password"><i class="fas fa-eye"></i></button>
+                <button type="button" class="toggle-pass" id="togglePassword"><i class="fas fa-eye"></i></button>
             </div>
             <div class="login-error" id="loginError"></div>
             <button type="submit" class="btn-login" id="btnLogin"><i class="fas fa-right-to-bracket"></i> Masuk</button>
@@ -348,13 +269,12 @@
 
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-<!-- ============ SIDEBAR ============ -->
 <aside class="sidebar" id="sidebar">
     <div class="sidebar-brand">
         <i class="fas fa-receipt"></i>
         <div>
             <h2>Nota Kita</h2>
-            <div class="rt-badge">Input Nota &amp; Hitung Otomatis</div>
+            <div class="rt-badge">Auto Deteksi Total</div>
         </div>
     </div>
     <nav class="sidebar-menu">
@@ -367,7 +287,6 @@
     </div>
 </aside>
 
-<!-- ============ MAIN ============ -->
 <main class="main-content">
     <div class="top-header">
         <div class="top-header-left">
@@ -395,13 +314,12 @@
             <div class="stat-info"><div class="angka" id="statRata">Rp 0</div><div class="label">Rata-rata / Nota</div></div>
         </div>
         <div class="stat-card">
-            <div class="stat-icon" style="background:#f0e6f9;color:#6c3483;"><i class="fas fa-box"></i></div>
-            <div class="stat-info"><div class="angka" id="statItem">0</div><div class="label">Total Item</div></div>
+            <div class="stat-icon" style="background:#e8f0f9;color:#1a4d7a;"><i class="fas fa-building-columns"></i></div>
+            <div class="stat-info"><div class="angka" id="statTransfer">0</div><div class="label">Struk Transfer</div></div>
         </div>
     </div>
 
-    <!-- PANEL NOTA -->
-    <div id="tab-nota" class="panel">
+    <div id="tab-nota" class="panel active">
         <div class="toolbar">
             <input type="text" id="searchNota" placeholder="🔍 Cari nama toko / catatan..." />
             <input type="month" id="filterBulanNota" title="Filter bulan" />
@@ -411,32 +329,36 @@
         <div class="nota-grid" id="notaGrid"></div>
     </div>
 
-    <!-- PANEL PANDUAN -->
     <div id="tab-tentang" class="panel">
-        <div style="background:white;border-radius:18px;border:1px solid #e9edf4;padding:1.6rem 1.8rem;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
-            <h2 style="font-size:1.1rem;color:#0b2b3d;margin-bottom:1rem;"><i class="fas fa-circle-info" style="color:#1c5f4e;"></i> Cara Pakai</h2>
+        <div style="background:white;border-radius:18px;border:1px solid #e9edf4;padding:1.6rem 1.8rem;">
+            <h2 style="font-size:1.1rem;color:#0b2b3d;margin-bottom:1rem;"><i class="fas fa-building-columns" style="color:#2980b9;"></i> Deteksi Struk Transfer Bank</h2>
             <ol style="padding-left:1.2rem;color:#2a445a;font-size:0.9rem;line-height:2;">
-                <li>Klik <b>Tambah Nota</b>.</li>
-                <li>Foto / pilih gambar nota (opsional) — gambar otomatis dikompres.</li>
-                <li>Isi nama toko &amp; tanggal.</li>
-                <li>Tambahkan item: <b>nama barang, qty, harga satuan</b>. Subtotal &amp; total dihitung otomatis.</li>
-                <li>Isi diskon (Rp) dan pajak (%) bila ada.</li>
-                <li>Klik <b>Simpan</b>. Data tersimpan di Firebase Cloud.</li>
-                <li>Buka detail nota untuk melihat struk, unduh PDF, atau edit/hapus.</li>
+                <li>Unggah foto struk transfer bank (BCA, BRI, BNI, Mandiri, BSI, dll.).</li>
+                <li>Sistem mendeteksi <b>nominal transfer</b> secara otomatis.</li>
+                <li><b>Biaya admin otomatis ditambahkan</b>:
+                    <ul style="margin:0.3rem 0 0 1rem;">
+                        <li>Nominal &lt; Rp 1.000.000 → <b>+Rp 5.000</b></li>
+                        <li>Nominal ≥ Rp 1.000.000 → <b>+Rp 10.000</b></li>
+                    </ul>
+                </li>
+                <li>Dua item otomatis ditambahkan: <code>Nominal Transfer</code> + <code>Biaya Admin Transfer</code>.</li>
+                <li>Total = nominal + biaya admin. Bisa diedit manual bila perlu.</li>
             </ol>
+            <div style="margin-top:1rem;padding:0.8rem 1rem;background:#e8f0f9;border:1px solid #b8d4e8;border-radius:12px;font-size:0.82rem;color:#1a4d7a;">
+                <i class="fas fa-info-circle"></i> Nominal & biaya admin disimpan terpisah di database untuk audit. Detail nota menampilkan rincian lengkap.
+            </div>
         </div>
     </div>
 </main>
 
-<!-- ============ MODAL FORM NOTA ============ -->
 <div class="modal-overlay" id="modalNota">
     <div class="modal-box wide">
         <h2><i class="fas fa-receipt" style="color:#1c5f4e;"></i> <span id="modalNotaTitle">Tambah Nota</span></h2>
 
-        <label>Foto / Gambar Nota (opsional)</label>
+        <label>Foto / Gambar Nota (opsional, untuk deteksi otomatis)</label>
         <div class="foto-drop" id="fotoDrop">
             <i class="fas fa-camera"></i>
-            Klik untuk pilih gambar nota (JPG / PNG)
+            Klik untuk pilih gambar — total & fee transfer dideteksi otomatis
         </div>
         <input type="file" id="inpFotoNota" accept="image/*" hidden />
         <div class="foto-preview" id="fotoPreviewWrap" style="display:none;">
@@ -444,8 +366,19 @@
             <button type="button" class="btn-hapus-foto" id="btnHapusFoto"><i class="fas fa-times"></i> Hapus foto</button>
         </div>
 
+        <button type="button" class="btn-scan" id="btnScanNota" style="display:none;">
+            <i class="fas fa-magic"></i> Scan &amp; Deteksi Otomatis
+        </button>
+
+        <div id="ocrProgress">
+            <div class="progress-bar"><div class="progress-fill" id="ocrProgressFill"></div></div>
+            <div class="progress-text" id="ocrProgressText">Mempersiapkan OCR...</div>
+        </div>
+
+        <div id="ocrResult" style="display:none;"></div>
+
         <div class="form-row" style="margin-top:0.9rem;">
-            <div><label>Nama Toko / Nota</label><input id="inpToko" placeholder="Contoh: Toko Sumber Rejeki" /></div>
+            <div><label>Nama Toko / Nota</label><input id="inpToko" placeholder="Contoh: Toko Sumber Rejeki / Transfer BCA" /></div>
             <div><label>Tanggal</label><input type="date" id="inpTglNota" /></div>
         </div>
 
@@ -458,14 +391,8 @@
 
         <div class="ringkasan">
             <div class="diskon-pajak">
-                <div>
-                    <label style="margin-top:0;">Diskon (Rp)</label>
-                    <input type="number" id="inpDiskon" min="0" value="0" />
-                </div>
-                <div>
-                    <label style="margin-top:0;">Pajak (%)</label>
-                    <input type="number" id="inpPajak" min="0" max="100" value="0" />
-                </div>
+                <div><label style="margin-top:0;">Diskon (Rp)</label><input type="number" id="inpDiskon" min="0" value="0" /></div>
+                <div><label style="margin-top:0;">Pajak (%)</label><input type="number" id="inpPajak" min="0" max="100" value="0" /></div>
             </div>
             <div class="baris"><span>Subtotal</span><span id="sumSubtotal">Rp 0</span></div>
             <div class="baris"><span>Diskon</span><span id="sumDiskon">− Rp 0</span></div>
@@ -483,14 +410,13 @@
     </div>
 </div>
 
-<!-- ============ MODAL DETAIL NOTA ============ -->
 <div class="modal-overlay" id="modalDetailNota">
     <div class="modal-box wide">
         <h2><i class="fas fa-file-lines" style="color:#1f4780;"></i> Detail Nota</h2>
         <div id="detailNotaContent"></div>
         <div class="modal-actions" style="justify-content:space-between;">
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="btn-mini detail" id="btnDetailPDF" style="padding:0.5rem 1.1rem;font-size:0.8rem;"><i class="fas fa-file-pdf"></i> Download PDF</button>
+                <button class="btn-mini detail" id="btnDetailPDF" style="padding:0.5rem 1.1rem;font-size:0.8rem;"><i class="fas fa-file-pdf"></i> PDF</button>
                 <button class="btn-mini edit" id="btnDetailEdit" style="padding:0.5rem 1.1rem;font-size:0.8rem;"><i class="fas fa-pen"></i> Edit</button>
                 <button class="btn-mini hapus" id="btnDetailHapus" style="padding:0.5rem 1.1rem;font-size:0.8rem;"><i class="fas fa-trash"></i> Hapus</button>
             </div>
@@ -502,9 +428,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-/* ======================================================================
-   FIREBASE
-   ====================================================================== */
+/* ================== FIREBASE ================== */
 const firebaseConfig = {
     apiKey: "AIzaSyBIIq8VrSFfWm-il1mdxjWwos4tB5kHDA4",
     authDomain: "aplikasi-rt-442f0.firebaseapp.com",
@@ -517,29 +441,32 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 const auth = firebase.auth();
 const notaRef = db.collection('nota');
-
 const USERNAME_DOMAIN = '@rtkita.app';
 
-/* ======================================================================
-   STATE
-   ====================================================================== */
+/* ================== STATE ================== */
 let currentUser = null;
 let appStarted = false;
-let dataNota = [];          // semua nota
-let renderedNota = [];      // nota yang sedang ditampilkan (hasil filter)
-let editingId = null;       // id nota yang sedang diedit
-let pendingFoto = '';       // dataURL foto nota
+let dataNota = [];
+let renderedNota = [];
+let editingId = null;
+let pendingFoto = '';
 let currentDetailId = null;
 
-/* ======================================================================
-   UTIL
-   ====================================================================== */
+let detectedTotal = 0;
+let detectedItems = [];
+let lastOCR = null;
+let ocrAutoApplied = false;
+let detectedTransfer = { isTransfer: false, bankName: '', nominal: 0, fee: 0 };
+
+/* ================== KONSTANTA FEE TRANSFER ================== */
+const TRANSFER_FEE_THRESHOLD = 1000000;   // Rp 1.000.000
+const TRANSFER_FEE_LOW = 5000;            // < 1 juta → 5rb
+const TRANSFER_FEE_HIGH = 10000;          // >= 1 juta → 10rb
+
 const $ = id => document.getElementById(id);
 
-function rupiah(n) {
-    n = Number(n) || 0;
-    return 'Rp ' + n.toLocaleString('id-ID', { maximumFractionDigits: 0 });
-}
+/* ================== UTIL ================== */
+function rupiah(n) { n = Number(n) || 0; return 'Rp ' + n.toLocaleString('id-ID', { maximumFractionDigits: 0 }); }
 function formatTanggal(str) {
     if (!str) return '-';
     const d = new Date(str + 'T00:00:00');
@@ -548,125 +475,70 @@ function formatTanggal(str) {
 }
 function todayStr() {
     const d = new Date();
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
 function escapeHtml(s) {
-    return String(s == null ? '' : s)
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 function toast(msg, isErr) {
-    const t = $('toast');
-    t.textContent = msg;
-    t.classList.toggle('err', !!isErr);
-    t.classList.add('show');
-    clearTimeout(t._timer);
-    t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+    const t = $('toast'); t.textContent = msg; t.classList.toggle('err', !!isErr); t.classList.add('show');
+    clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.remove('show'), 2800);
 }
 
-/* ======================================================================
-   LOGIN / AUTH
-   ====================================================================== */
-function usernameToEmail(input) {
-    const v = (input || '').trim();
-    if (!v) return '';
-    return v.indexOf('@') !== -1 ? v : v + USERNAME_DOMAIN;
-}
+/* ================== AUTH ================== */
+function usernameToEmail(input) { const v = (input || '').trim(); if (!v) return ''; return v.indexOf('@') !== -1 ? v : v + USERNAME_DOMAIN; }
 function translateAuthError(err) {
-    const code = (err && err.code) ? err.code : '';
     const map = {
-        'auth/invalid-email': 'Format email/username tidak valid.',
-        'auth/user-disabled': 'Akun ini telah dinonaktifkan.',
-        'auth/user-not-found': 'Username/email tidak terdaftar.',
-        'auth/wrong-password': 'Password salah.',
-        'auth/invalid-credential': 'Username/email atau password salah.',
-        'auth/invalid-login-credentials': 'Username/email atau password salah.',
-        'auth/too-many-requests': 'Terlalu banyak percobaan. Coba lagi nanti.',
-        'auth/network-request-failed': 'Koneksi internet bermasalah.',
-        'auth/missing-password': 'Password wajib diisi.'
+        'auth/invalid-email':'Format tidak valid.','auth/user-disabled':'Akun dinonaktifkan.','auth/user-not-found':'Tidak terdaftar.',
+        'auth/wrong-password':'Password salah.','auth/invalid-credential':'Kredensial salah.','auth/invalid-login-credentials':'Kredensial salah.',
+        'auth/too-many-requests':'Terlalu banyak percobaan.','auth/network-request-failed':'Koneksi bermasalah.','auth/missing-password':'Password wajib diisi.'
     };
-    return map[code] || (err && err.message ? err.message : 'Gagal masuk. Coba lagi.');
+    const code = (err && err.code) ? err.code : '';
+    return map[code] || (err && err.message ? err.message : 'Gagal masuk.');
 }
-function showLoginScreen() {
-    document.body.classList.add('not-logged-in');
-    $('loginScreen').classList.add('show');
-    $('loginPassword').value = '';
-    $('loginError').textContent = '';
-}
-function hideLoginScreen() {
-    document.body.classList.remove('not-logged-in');
-    $('loginScreen').classList.remove('show');
-}
-function resetLoginButton() {
-    const btn = $('btnLogin');
-    btn.disabled = false;
-    btn.innerHTML = '<i class="fas fa-right-to-bracket"></i> Masuk';
-}
+function showLoginScreen() { document.body.classList.add('not-logged-in'); $('loginScreen').classList.add('show'); $('loginPassword').value = ''; $('loginError').textContent = ''; }
+function hideLoginScreen() { document.body.classList.remove('not-logged-in'); $('loginScreen').classList.remove('show'); }
+function resetLoginButton() { const btn = $('btnLogin'); btn.disabled = false; btn.innerHTML = '<i class="fas fa-right-to-bracket"></i> Masuk'; }
 
 $('togglePassword').addEventListener('click', function () {
-    const inp = $('loginPassword');
-    const icon = this.querySelector('i');
-    if (inp.type === 'password') { inp.type = 'text'; icon.className = 'fas fa-eye-slash'; }
-    else { inp.type = 'password'; icon.className = 'fas fa-eye'; }
+    const inp = $('loginPassword'); const icon = this.querySelector('i');
+    if (inp.type === 'password') { inp.type='text'; icon.className='fas fa-eye-slash'; }
+    else { inp.type='password'; icon.className='fas fa-eye'; }
 });
-
 $('loginForm').addEventListener('submit', async function (e) {
     e.preventDefault();
-    const btn = $('btnLogin');
-    const errBox = $('loginError');
-    const email = usernameToEmail($('loginUsername').value);
-    const pass = $('loginPassword').value;
+    const btn = $('btnLogin'), errBox = $('loginError');
+    const email = usernameToEmail($('loginUsername').value), pass = $('loginPassword').value;
     errBox.textContent = '';
-    if (!email || !pass) { errBox.textContent = 'Username dan password wajib diisi.'; return; }
-    btn.disabled = true;
-    btn.innerHTML = '<span class="loading-spinner"></span> Memproses...';
-    try {
-        await auth.signInWithEmailAndPassword(email, pass);
-    } catch (err) {
-        console.error(err);
-        errBox.textContent = translateAuthError(err);
-        resetLoginButton();
-    }
+    if (!email || !pass) { errBox.textContent = 'Wajib diisi.'; return; }
+    btn.disabled = true; btn.innerHTML = '<span class="loading-spinner"></span> Memproses...';
+    try { await auth.signInWithEmailAndPassword(email, pass); }
+    catch (err) { errBox.textContent = translateAuthError(err); resetLoginButton(); }
 });
-
 $('linkLupaPassword').addEventListener('click', async function (e) {
     e.preventDefault();
-    const input = prompt('Masukkan username atau email untuk reset password:');
+    const input = prompt('Masukkan username atau email:');
     if (!input) return;
-    const email = usernameToEmail(input);
-    try {
-        await auth.sendPasswordResetEmail(email);
-        toast('Link reset dikirim ke ' + email);
-    } catch (err) {
-        toast(translateAuthError(err), true);
-    }
+    try { await auth.sendPasswordResetEmail(usernameToEmail(input)); toast('Link reset dikirim.'); }
+    catch (err) { toast(translateAuthError(err), true); }
 });
-
 $('btnLogout').addEventListener('click', function () {
-    if (confirm('Keluar dari aplikasi Nota Kita?')) {
-        auth.signOut().catch(err => toast('Gagal keluar: ' + err.message, true));
-    }
+    if (confirm('Keluar dari aplikasi?')) auth.signOut().catch(err => toast('Gagal keluar: ' + err.message, true));
 });
-
 auth.onAuthStateChanged(function (user) {
     currentUser = user;
     if (user) {
-        hideLoginScreen();
-        resetLoginButton();
+        hideLoginScreen(); resetLoginButton();
         $('headerUserEmail').textContent = user.email || '';
         $('loginPassword').value = '';
-        if (!appStarted) { appStarted = true; loadNota(); }
-        else { loadNota(); }
+        if (!appStarted) { appStarted = true; loadNota(); } else { loadNota(); }
     } else {
-        $('headerUserEmail').textContent = '';
-        showLoginScreen();
+        $('headerUserEmail').textContent = ''; showLoginScreen();
     }
 });
 
-/* ======================================================================
-   IMAGE COMPRESS
-   ====================================================================== */
-function compressImage(file, maxDim = 1000, quality = 0.65) {
+/* ================== COMPRESS ================== */
+function compressImage(file, maxDim = 1400, quality = 0.75) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = e => {
@@ -675,13 +547,9 @@ function compressImage(file, maxDim = 1000, quality = 0.65) {
                 let w = img.width, h = img.height;
                 if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
                 else if (h >= w && h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
-                const canvas = document.createElement('canvas');
-                canvas.width = w; canvas.height = h;
-                const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, w, h);
-                ctx.drawImage(img, 0, 0, w, h);
-                resolve(canvas.toDataURL('image/jpeg', quality));
+                const c = document.createElement('canvas'); c.width = w; c.height = h;
+                const ctx = c.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+                resolve(c.toDataURL('image/jpeg', quality));
             };
             img.onerror = () => reject(new Error('Gambar tidak valid'));
             img.src = e.target.result;
@@ -691,9 +559,518 @@ function compressImage(file, maxDim = 1000, quality = 0.65) {
     });
 }
 
-/* ======================================================================
-   LOAD DATA
-   ====================================================================== */
+/* ================== PARSING ================== */
+function parseAmount(str) {
+    if (str == null) return 0;
+    let s = String(str).replace(/rp\.?/gi, '').replace(/\s/g, '').trim();
+    if (!s) return 0;
+    const hasDot = s.includes('.'), hasComma = s.includes(',');
+    if (hasDot && hasComma) {
+        if (s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\./g,'').replace(',', '.');
+        else s = s.replace(/,/g,'');
+    } else if (hasDot) {
+        if (/^\d{1,3}(\.\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/\./g,'');
+    } else if (hasComma) {
+        if (/^\d{1,3}(,\d{3})+(,\d+)?$/.test(s)) s = s.replace(/,/g,'');
+        else s = s.replace(',', '.');
+    }
+    const n = parseFloat(s);
+    return isNaN(n) ? 0 : Math.round(n);
+}
+function extractAmounts(text) {
+    if (!text) return [];
+    const re = /(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)/g;
+    const out = []; let m;
+    while ((m = re.exec(text)) !== null) { const n = parseAmount(m[1]); if (n >= 50) out.push(n); }
+    return out;
+}
+function detectTotal(text) {
+    if (!text) return 0;
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const strong = [/grand\s*total/i, /total\s*bayar/i, /total\s*harga/i, /total\s*jumlah/i, /total\s*akhir/i, /total\s*belanja/i, /jumlah\s*total/i, /total\s*transaksi/i, /total\s*nota/i];
+    const weak = [/\btotal\b/i, /\bjumlah\b/i];
+    const exclude = /sub\s*total|subtotal|diskon|discount|potongan|pajak|ppn|tax|vat|tunai|bayar\s*kembali|kembalian|kembali|cash|change|hemat|saving|bayar\s*awal|dp\b/i;
+    const candidates = [];
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (exclude.test(line)) continue;
+        let baseScore = -1;
+        for (let p = 0; p < strong.length; p++) if (strong[p].test(line)) { baseScore = 100 - p; break; }
+        if (baseScore < 0) for (let p = 0; p < weak.length; p++) if (weak[p].test(line)) { baseScore = 40 - p; break; }
+        if (baseScore < 0) continue;
+        let amounts = extractAmounts(line); let bonus = 0;
+        if (amounts.length === 0 && i + 1 < lines.length && !exclude.test(lines[i+1])) { amounts = extractAmounts(lines[i+1]); bonus = -5; }
+        if (amounts.length === 0 && i + 2 < lines.length && !exclude.test(lines[i+2])) { amounts = extractAmounts(lines[i+2]); bonus = -10; }
+        if (amounts.length === 0) continue;
+        candidates.push({ amount: Math.max(...amounts), score: baseScore + bonus + (i / lines.length) });
+    }
+    if (candidates.length === 0) return 0;
+    candidates.sort((a, b) => (b.score - a.score) || (b.amount - a.amount));
+    return candidates[0].amount;
+}
+function detectByKeywords(text, keywords, excludeKeywords) {
+    if (!text) return 0;
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const exclude = excludeKeywords ? new RegExp(excludeKeywords, 'i') : null;
+    for (let i = 0; i < lines.length; i++) {
+        if (exclude && exclude.test(lines[i])) continue;
+        if (keywords.test(lines[i])) {
+            let amounts = extractAmounts(lines[i]);
+            if (amounts.length === 0 && i + 1 < lines.length) amounts = extractAmounts(lines[i+1]);
+            if (amounts.length > 0) return Math.max(...amounts);
+        }
+    }
+    return 0;
+}
+function detectItems(text) {
+    if (!text) return [];
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const skip = /total|sub\s*total|subtotal|diskon|discount|potongan|pajak|ppn|tax|vat|tunai|bayar|cash|kembali|kembalian|change|kasir|npwp|telp|telpon|jl\.|alamat|terima\s*kasih|thanks|tanggal|no\.?\s*nota|invoice/i;
+    const items = [];
+    for (const line of lines) {
+        if (skip.test(line) || line.length < 5) continue;
+        const amounts = extractAmounts(line);
+        if (amounts.length === 0) continue;
+        const nameMatch = line.match(/^([A-Za-z][A-Za-z0-9\s\-\.&'%\/\(\)]{1,60}?)(?=\s{2,}|\s*[=:]\s*|\s+\d+\s*[xX×*]|\s+[0-9]{3,}|$)/);
+        if (!nameMatch) continue;
+        const nama = nameMatch[1].trim().replace(/\s+/g,' ');
+        if (nama.length < 2) continue;
+        let qty = 1, harga = 0, sub = 0;
+        const qtyMatch = line.match(/(\d+(?:[.,]\d+)?)\s*[xX×*]\s*([0-9.,\s]+)/);
+        if (qtyMatch) {
+            qty = parseFloat(qtyMatch[1].replace(',', '.')) || 1;
+            harga = parseAmount(qtyMatch[2]); sub = qty * harga;
+            const last = amounts[amounts.length - 1];
+            if (last > 0 && Math.abs(last - sub) <= Math.max(1, sub * 0.05)) sub = last;
+        } else if (amounts.length >= 3) {
+            sub = amounts[amounts.length - 1];
+            harga = amounts[amounts.length - 2];
+            qty = harga > 0 ? Math.max(1, Math.round(sub / harga)) : 1;
+        } else if (amounts.length === 2) {
+            harga = amounts[0]; sub = amounts[1]; qty = 1;
+            if (sub < harga) continue;
+        } else continue;
+        if (sub > 0 && harga > 0) items.push({ nama, qty, harga, subtotal: sub });
+    }
+    return items;
+}
+
+/* ================== DETEKSI TRANSFER (NEW) ================== */
+const BANK_NAMES_REGEX = /\b(BCA|BRI|BNI|MANDIRI|BSI|BNI\s*SYARIAH|CIMB\s*NIAGA|CIMB|PERMATA|DANAMON|BTN|BANK\s*BTN|BANK\s*MANDIRI|BANK\s*BCA|BANK\s*BRI|BANK\s*BNI|BANK\s*BSI|JAGO|JENIUS|SEABANK|BLU|ALLOBANK|BANK\s*\w+|SYARIAH)\b/i;
+
+function detectTransferContext(text) {
+    if (!text) return { isTransfer: false, bankName: '' };
+    const strong = [
+        /\btransfer\b/i,
+        /\bbukti\s*transfer\b/i,
+        /\bstruk\s*transfer\b/i,
+        /\bnomor\s*referensi\b/i,
+        /\bno\.?\s*ref(erence)?\b/i,
+        /\bke\s*rek(ening)?\b/i,
+        /\bdari\s*rek(ening)?\b/i,
+        /\bpenerima\b/i,
+        /\bpengirim\b/i,
+        /\bmutasi\b/i,
+    ];
+    let isTransfer = false;
+    for (const re of strong) if (re.test(text)) { isTransfer = true; break; }
+    const bankMatch = text.match(BANK_NAMES_REGEX);
+    let bankName = bankMatch ? bankMatch[0].toUpperCase() : '';
+    // Konfirmasi: bank name + kata kunci transfer/berhasil
+    if (!isTransfer && bankName && /(transfer|berhasil|sukses|success)/i.test(text)) isTransfer = true;
+    return { isTransfer, bankName };
+}
+
+/* Nominal transfer spesifik (prioritas dari pola "Nominal Transfer") */
+function detectTransferNominal(text) {
+    if (!text) return 0;
+    const patterns = [
+        /(?:nominal|jumlah)\s*transfer[\s:.]*(?:rp\.?\s*)?([\d.,]+)/i,
+        /transfer\s*(?:sebesar|senilai|sejumlah)[\s:.]*(?:rp\.?\s*)?([\d.,]+)/i,
+        /(?:rp\.?\s*)?([\d]{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?)\s*(?:ditransfer|berhasil|sukses)/i,
+        /(?:transfer\s*(?:ke|dari)\b[^\n]{0,80}?)(?:rp\.?\s*)?([\d]{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?)/i,
+    ];
+    for (const re of patterns) {
+        const m = text.match(re);
+        if (m) { const n = parseAmount(m[1]); if (n > 0) return n; }
+    }
+    return 0;
+}
+
+/* Fee: < 1 juta → 5rb, >= 1 juta → 10rb */
+function getTransferFee(nominal) {
+    if (!nominal || nominal <= 0) return 0;
+    return nominal < TRANSFER_FEE_THRESHOLD ? TRANSFER_FEE_LOW : TRANSFER_FEE_HIGH;
+}
+
+function parseReceipt(text) {
+    const total = detectTotal(text);
+    const subtotal = detectByKeywords(text, /sub\s*total/i);
+    const diskon = detectByKeywords(text, /diskon|discount|potongan/i);
+    const pajak = detectByKeywords(text, /pajak|ppn|tax|vat/i);
+    const pctMatch = text.match(/(\d+(?:[.,]\d+)?)\s*%/);
+    const pajakPersen = pctMatch ? parseFloat(pctMatch[1].replace(',', '.')) : 0;
+    const items = detectItems(text);
+    const transfer = detectTransferContext(text);
+    let transferNominal = 0;
+    if (transfer.isTransfer) transferNominal = detectTransferNominal(text) || total;
+    return { total, subtotal, diskon, pajak, pajakPersen, items, ...transfer, transferNominal };
+}
+
+/* ================== OCR ================== */
+async function runOCR(dataUrl) {
+    if (typeof Tesseract === 'undefined') { toast('Library OCR belum termuat.', true); return null; }
+    $('ocrProgress').style.display = 'block';
+    $('ocrProgressFill').style.width = '0%';
+    $('ocrProgressText').textContent = 'Memuat mesin OCR...';
+    try {
+        const result = await Tesseract.recognize(dataUrl, 'ind+eng', {
+            logger: m => {
+                if (m.status === 'loading tesseract core') $('ocrProgressText').textContent = 'Memuat mesin OCR...';
+                else if (m.status === 'initializing tesseract') $('ocrProgressText').textContent = 'Inisialisasi...';
+                else if (m.status === 'loading language traineddata') $('ocrProgressText').textContent = 'Memuat data bahasa...';
+                else if (m.status === 'initializing api') $('ocrProgressText').textContent = 'Menyiapkan API...';
+                else if (m.status === 'recognizing text') {
+                    const pct = Math.round((m.progress || 0) * 100);
+                    $('ocrProgressFill').style.width = pct + '%';
+                    $('ocrProgressText').textContent = 'Membaca teks... ' + pct + '%';
+                }
+            }
+        });
+        const text = (result && result.data && result.data.text) || '';
+        const parsed = parseReceipt(text);
+        $('ocrProgressFill').style.width = '100%';
+        $('ocrProgressText').textContent = 'Selesai.';
+        setTimeout(() => { $('ocrProgress').style.display = 'none'; }, 700);
+        return { text, ...parsed };
+    } catch (err) {
+        console.error('OCR error:', err);
+        $('ocrProgress').style.display = 'none';
+        toast('Gagal OCR: ' + (err.message || 'error'), true);
+        return null;
+    }
+}
+
+/* ================== ITEM ROWS ================== */
+function tambahItemRow(item) {
+    item = item || { nama: '', qty: 1, harga: 0 };
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.innerHTML = `
+        <input class="item-nama" placeholder="Nama barang" value="${escapeHtml(item.nama)}" />
+        <input class="item-qty" type="number" min="0" step="any" value="${item.qty || ''}" placeholder="1" />
+        <input class="item-harga" type="number" min="0" step="any" value="${item.harga || ''}" placeholder="0" />
+        <span class="item-subtotal">Rp 0</span>
+        <button type="button" class="btn-hapus-item"><i class="fas fa-times"></i></button>`;
+    $('itemsContainer').appendChild(row);
+    hitungTotal();
+    return row;
+}
+function hitungTotal() {
+    let subtotal = 0;
+    document.querySelectorAll('#itemsContainer .item-row').forEach(row => {
+        const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+        const harga = parseFloat(row.querySelector('.item-harga').value) || 0;
+        const sub = qty * harga;
+        row.querySelector('.item-subtotal').textContent = rupiah(sub);
+        subtotal += sub;
+    });
+    let diskon = parseFloat($('inpDiskon').value) || 0;
+    if (diskon < 0) diskon = 0; if (diskon > subtotal) diskon = subtotal;
+    let pajakPct = parseFloat($('inpPajak').value) || 0;
+    if (pajakPct < 0) pajakPct = 0; if (pajakPct > 100) pajakPct = 100;
+    const dasar = subtotal - diskon;
+    const pajak = dasar * pajakPct / 100;
+    const total = dasar + pajak;
+    $('sumSubtotal').textContent = rupiah(subtotal);
+    $('sumDiskon').textContent = '− ' + rupiah(diskon);
+    $('sumPajak').textContent = rupiah(pajak);
+    $('sumTotal').textContent = rupiah(total);
+}
+$('itemsContainer').addEventListener('input', hitungTotal);
+$('itemsContainer').addEventListener('click', function (e) {
+    const btn = e.target.closest('.btn-hapus-item'); if (!btn) return;
+    const rows = document.querySelectorAll('#itemsContainer .item-row');
+    if (rows.length <= 1) {
+        const row = btn.closest('.item-row');
+        row.querySelector('.item-nama').value = '';
+        row.querySelector('.item-qty').value = '';
+        row.querySelector('.item-harga').value = '';
+        hitungTotal(); return;
+    }
+    btn.closest('.item-row').remove(); hitungTotal();
+});
+$('btnTambahItem').addEventListener('click', () => tambahItemRow());
+$('inpDiskon').addEventListener('input', hitungTotal);
+$('inpPajak').addEventListener('input', hitungTotal);
+
+/* ================== FORM FOTO ================== */
+$('fotoDrop').addEventListener('click', () => $('inpFotoNota').click());
+$('inpFotoNota').addEventListener('change', async function () {
+    const file = this.files && this.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { toast('File harus berupa gambar.', true); return; }
+    try {
+        $('fotoDrop').innerHTML = '<span class="loading-spinner"></span> Mengompres gambar...';
+        pendingFoto = await compressImage(file);
+        renderFotoPreview();
+        $('btnScanNota').style.display = 'flex';
+        setTimeout(() => runAutoOCR(), 250);
+    } catch (err) { console.error(err); toast('Gagal memproses gambar.', true); resetFotoDrop(); }
+    this.value = '';
+});
+function resetFotoDrop() { $('fotoDrop').innerHTML = '<i class="fas fa-camera"></i>Klik untuk pilih gambar — total & fee transfer dideteksi otomatis'; }
+function renderFotoPreview() {
+    if (pendingFoto) {
+        $('fotoPreviewImg').src = pendingFoto;
+        $('fotoPreviewWrap').style.display = 'block';
+        resetFotoDrop();
+    } else {
+        $('fotoPreviewImg').src = '';
+        $('fotoPreviewWrap').style.display = 'none';
+        $('btnScanNota').style.display = 'none';
+        resetFotoDrop();
+    }
+}
+$('btnHapusFoto').addEventListener('click', function () {
+    pendingFoto = ''; detectedTotal = 0; detectedItems = []; lastOCR = null; ocrAutoApplied = false;
+    detectedTransfer = { isTransfer: false, bankName: '', nominal: 0, fee: 0 };
+    $('ocrResult').style.display = 'none'; $('ocrProgress').style.display = 'none';
+    renderFotoPreview();
+});
+$('btnScanNota').addEventListener('click', async function () {
+    if (!pendingFoto) { toast('Pilih foto nota terlebih dahulu.', true); return; }
+    this.disabled = true;
+    this.innerHTML = '<span class="loading-spinner"></span> Memindai...';
+    await runAutoOCR({ force: true });
+    this.disabled = false;
+    this.innerHTML = '<i class="fas fa-magic"></i> Scan &amp; Deteksi Otomatis';
+});
+
+/* ================== AUTO OCR (MODIFIED: transfer handling) ================== */
+function formHasItems() {
+    let has = false;
+    document.querySelectorAll('#itemsContainer .item-row').forEach(row => {
+        if (row.querySelector('.item-nama').value.trim()) has = true;
+    });
+    return has;
+}
+
+async function runAutoOCR(opts) {
+    opts = opts || {};
+    if (!pendingFoto) return;
+    $('ocrResult').style.display = 'none';
+
+    const ocr = await runOCR(pendingFoto);
+    if (!ocr) return;
+    lastOCR = ocr;
+    detectedTotal = ocr.total || 0;
+    detectedItems = ocr.items || [];
+    detectedTransfer = {
+        isTransfer: !!ocr.isTransfer,
+        bankName: ocr.bankName || '',
+        nominal: ocr.transferNominal || 0,
+        fee: getTransferFee(ocr.transferNominal || 0)
+    };
+
+    const hasItems = formHasItems();
+    let applied = false;
+
+    // ---- CASE 1: STRUK TRANSFER BANK ----
+    if (detectedTransfer.isTransfer && detectedTransfer.nominal > 0) {
+        if (!hasItems) {
+            applyDetectedTransfer(detectedTransfer.nominal, detectedTransfer.bankName, detectedTransfer.fee, true);
+            applied = true;
+            // auto-fill nama toko
+            if (!$('inpToko').value.trim()) {
+                $('inpToko').value = 'Transfer ' + (detectedTransfer.bankName || 'Bank');
+            }
+            // auto-fill catatan
+            if (!$('inpCatatan').value.trim()) {
+                $('inpCatatan').value = `Auto-detected bank transfer. Nominal ${rupiah(detectedTransfer.nominal)} + biaya ${rupiah(detectedTransfer.fee)}.`;
+            }
+        }
+        ocrAutoApplied = applied;
+        hitungTotal();
+        autoFillTanggal(ocr.text);
+        showTransferResult(detectedTransfer, applied);
+        return;
+    }
+
+    // ---- CASE 2: NOTA BIASA ----
+    if (!hasItems && (detectedItems.length > 0 || detectedTotal > 0)) {
+        if (detectedItems.length > 0) { applyDetectedItems(detectedItems, true); applied = true; }
+        else if (detectedTotal > 0) { applyDetectedTotal(detectedTotal, true); applied = true; }
+    }
+    ocrAutoApplied = applied;
+
+    if (ocr.diskon > 0 && (parseFloat($('inpDiskon').value) || 0) === 0) $('inpDiskon').value = ocr.diskon;
+    if (ocr.pajakPersen > 0 && (parseFloat($('inpPajak').value) || 0) === 0) $('inpPajak').value = ocr.pajakPersen;
+    hitungTotal();
+    autoFillToko(ocr.text);
+    autoFillTanggal(ocr.text);
+    showOCRResult(ocr, applied);
+}
+
+function autoFillToko(text) {
+    if (!$('inpToko').value.trim() && text) {
+        const firstLine = text.split(/\r?\n/).map(l => l.trim()).filter(l => l && l.length > 2 && l.length < 60)[0];
+        if (firstLine && !/total|jumlah|struk|nota|kasir|tanggal|transfer/i.test(firstLine)) {
+            $('inpToko').value = firstLine.replace(/[^\w\s\-\.&']/g, '').trim().slice(0, 50);
+        }
+    }
+}
+function autoFillTanggal(text) {
+    if (!$('inpTglNota').value || $('inpTglNota').value === todayStr()) {
+        const tglM = text.match(/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/);
+        if (tglM) {
+            let d = parseInt(tglM[1]), m = parseInt(tglM[2]), y = parseInt(tglM[3]);
+            if (y < 100) y += 2000;
+            if (d <= 31 && m <= 12 && y >= 2000 && y <= 2100) {
+                $('inpTglNota').value = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            }
+        }
+    }
+}
+
+/* ================== APPLY FUNCTIONS ================== */
+function applyDetectedTotal(total, silent) {
+    if (!total || total <= 0) return;
+    if (formHasItems() && !silent) {
+        if (!confirm('Form sudah berisi item. Ganti dengan satu baris "Total Sesuai Nota" senilai ' + rupiah(total) + '?')) return;
+    }
+    $('itemsContainer').innerHTML = '';
+    tambahItemRow({ nama: 'Total Sesuai Nota', qty: 1, harga: total });
+    hitungTotal();
+    if (!silent) toast('Total diterapkan: ' + rupiah(total));
+}
+function applyDetectedItems(items, silent) {
+    if (!items || items.length === 0) return;
+    if (formHasItems() && !silent) {
+        if (!confirm('Ganti item di form dengan ' + items.length + ' item hasil deteksi?')) return;
+    }
+    $('itemsContainer').innerHTML = '';
+    items.forEach(it => tambahItemRow(it));
+    hitungTotal();
+    if (!silent) toast(items.length + ' item berhasil diisi otomatis.');
+}
+
+/* Apply transfer: nominal + fee sebagai 2 item */
+function applyDetectedTransfer(nominal, bankName, fee, silent) {
+    if (!nominal || nominal <= 0) return;
+    if (formHasItems() && !silent) {
+        if (!confirm(`Ganti item di form dengan "Nominal Transfer ${bankName || 'Bank'}" + "Biaya Admin"?\n\nNominal: ${rupiah(nominal)}\nBiaya: ${rupiah(fee)}\nTotal: ${rupiah(nominal + fee)}`)) return;
+    }
+    $('itemsContainer').innerHTML = '';
+    tambahItemRow({ nama: `Transfer ${bankName || 'Bank'}`, qty: 1, harga: nominal });
+    tambahItemRow({ nama: 'Biaya Admin Transfer (Auto)', qty: 1, harga: fee });
+    hitungTotal();
+    if (!silent) toast(`Transfer diterapkan: ${rupiah(nominal)} + ${rupiah(fee)} = ${rupiah(nominal + fee)}`);
+}
+
+/* ================== SHOW OCR RESULT (standard) ================== */
+function showOCRResult(ocr, applied) {
+    const el = $('ocrResult'); el.style.display = 'block';
+    const noResult = !ocr.total && (!ocr.items || ocr.items.length === 0);
+    if (noResult) {
+        el.innerHTML = `
+            <div class="ocr-banner empty">
+                <div class="ocr-banner-head"><i class="fas fa-triangle-exclamation" style="color:#a1581c;"></i><b style="color:#a1581c;">Tidak dapat mendeteksi nominal otomatis</b></div>
+                <div class="ocr-sub">Pola <code>TOTAL / JUMLAH</code> tidak ditemukan. Silakan isi manual.</div>
+                <div class="ocr-actions" style="margin-top:0.6rem;"><button type="button" class="btn-ocr-close" id="btnCloseOCR"><i class="fas fa-times"></i> Tutup</button></div>
+            </div>`;
+        $('btnCloseOCR').addEventListener('click', () => { el.style.display = 'none'; });
+        return;
+    }
+    const totalStr = ocr.total ? rupiah(ocr.total) : '—';
+    const itemInfo = (ocr.items && ocr.items.length) ? `${ocr.items.length} item terdeteksi` : 'Tidak ada item terdeteksi';
+    const appliedBadge = applied ? `<span class="ocr-applied-badge"><i class="fas fa-check-circle"></i> Sudah diisi ke form</span>` : '';
+    el.innerHTML = `
+        <div class="ocr-banner">
+            <div class="ocr-banner-head"><i class="fas fa-magic"></i> <b>Deteksi Otomatis Berhasil</b>${appliedBadge}</div>
+            <div class="ocr-total"><span class="ocr-total-label">Total Nominal Nota</span><span class="ocr-total-value">${totalStr}</span></div>
+            <div class="ocr-info">
+                ${ocr.subtotal ? `Subtotal: ${rupiah(ocr.subtotal)} · ` : ''}
+                ${ocr.diskon ? `Diskon: ${rupiah(ocr.diskon)} · ` : ''}
+                ${ocr.pajak ? `Pajak: ${rupiah(ocr.pajak)} · ` : ''}
+                ${itemInfo}
+            </div>
+            <div class="ocr-actions">
+                ${ocr.total ? `<button type="button" class="btn-ocr-apply" id="btnApplyTotal"><i class="fas fa-check"></i> Gunakan Total ${rupiah(ocr.total)}</button>` : ''}
+                ${(ocr.items && ocr.items.length) ? `<button type="button" class="btn-ocr-items" id="btnApplyItems"><i class="fas fa-list"></i> Isi ${ocr.items.length} Item Otomatis</button>` : ''}
+                <button type="button" class="btn-ocr-close" id="btnCloseOCR"><i class="fas fa-times"></i> Abaikan</button>
+            </div>
+        </div>`;
+    const b1 = $('btnApplyTotal'); if (b1) b1.addEventListener('click', () => { applyDetectedTotal(ocr.total, false); showOCRResult(ocr, true); });
+    const b2 = $('btnApplyItems'); if (b2) b2.addEventListener('click', () => { applyDetectedItems(ocr.items, false); showOCRResult(ocr, true); });
+    $('btnCloseOCR').addEventListener('click', () => { el.style.display = 'none'; });
+}
+
+/* ================== SHOW TRANSFER RESULT (NEW) ================== */
+function showTransferResult(t, applied) {
+    const el = $('ocrResult'); el.style.display = 'block';
+    const total = t.nominal + t.fee;
+    const bankLabel = t.bankName || 'Bank';
+    const feeRule = t.nominal < TRANSFER_FEE_THRESHOLD
+        ? `Nominal &lt; Rp 1.000.000 → biaya <b>Rp 5.000</b>`
+        : `Nominal ≥ Rp 1.000.000 → biaya <b>Rp 10.000</b>`;
+    const appliedBadge = applied ? `<span class="transfer-auto-applied"><i class="fas fa-check-circle"></i> Sudah diisi ke form</span>` : '';
+
+    el.innerHTML = `
+        <div class="ocr-transfer-banner">
+            <div class="transfer-head">
+                <i class="fas fa-building-columns"></i>
+                <b>Struk Transfer Bank Terdeteksi</b>
+                ${t.bankName ? `<span class="bank-badge">${escapeHtml(t.bankName)}</span>` : ''}
+                ${appliedBadge}
+            </div>
+            <div class="transfer-detail">
+                <div class="row">
+                    <span>Nominal Transfer</span>
+                    <span>${rupiah(t.nominal)}</span>
+                </div>
+                <div class="row admin">
+                    <span>Biaya Admin <small style="font-weight:400;color:#8a6a3a;">(otomatis)</small></span>
+                    <span class="fee-value">+ ${rupiah(t.fee)}</span>
+                </div>
+                <div class="row total">
+                    <span>TOTAL</span>
+                    <span>${rupiah(total)}</span>
+                </div>
+            </div>
+            <div class="transfer-note">
+                <i class="fas fa-circle-info"></i>
+                <span>Aturan biaya: ${feeRule}. Anda dapat mengubah/menghapus item biaya di form bila tidak diperlukan.</span>
+            </div>
+            <div class="ocr-actions" style="margin-top:0.8rem;">
+                <button type="button" class="btn-ocr-apply" id="btnApplyTransferFull">
+                    <i class="fas fa-check"></i> Gunakan Nominal + Biaya (${rupiah(total)})
+                </button>
+                <button type="button" class="btn-ocr-items" id="btnApplyTransferOnly">
+                    <i class="fas fa-money-bill"></i> Nominal Saja (${rupiah(t.nominal)})
+                </button>
+                <button type="button" class="btn-ocr-close" id="btnCloseTransfer">
+                    <i class="fas fa-times"></i> Abaikan
+                </button>
+            </div>
+        </div>`;
+
+    $('btnApplyTransferFull').addEventListener('click', () => {
+        applyDetectedTransfer(t.nominal, t.bankName, t.fee, false);
+        showTransferResult(t, true);
+    });
+    $('btnApplyTransferOnly').addEventListener('click', () => {
+        if (formHasItems() && !confirm('Ganti item di form dengan nominal transfer saja?')) return;
+        $('itemsContainer').innerHTML = '';
+        tambahItemRow({ nama: `Transfer ${bankLabel}`, qty: 1, harga: t.nominal });
+        hitungTotal();
+        toast('Nominal saja diterapkan: ' + rupiah(t.nominal));
+        showTransferResult({ ...t, fee: 0 }, false);
+    });
+    $('btnCloseTransfer').addEventListener('click', () => { el.style.display = 'none'; });
+}
+
+/* ================== LOAD DATA ================== */
 async function loadNota() {
     if (!currentUser) return;
     $('notaGrid').innerHTML = '<div class="empty-state"><span class="loading-spinner"></span><div style="margin-top:0.6rem;">Memuat data nota...</div></div>';
@@ -706,71 +1083,57 @@ async function loadNota() {
             d.items = Array.isArray(d.items) ? d.items : [];
             dataNota.push(d);
         });
-        // urutkan: tanggal terbaru dulu
         dataNota.sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || ''));
         $('syncIndicator').innerHTML = '<i class="fas fa-cloud-upload-alt"></i> Tersimpan di Cloud';
         renderAll();
     } catch (err) {
-        console.error('Load error:', err);
-        $('notaGrid').innerHTML = '<div class="empty-state"><i class="fas fa-triangle-exclamation"></i>Gagal memuat data. Periksa koneksi internet.</div>';
+        console.error(err);
+        $('notaGrid').innerHTML = '<div class="empty-state"><i class="fas fa-triangle-exclamation"></i>Gagal memuat data.</div>';
         $('syncIndicator').innerHTML = '<i class="fas fa-triangle-exclamation" style="color:#e74c3c;"></i> Offline';
     }
 }
 
-/* ======================================================================
-   RENDER
-   ====================================================================== */
+/* ================== RENDER ================== */
 function getFilteredNota() {
     const q = $('searchNota').value.toLowerCase().trim();
-    const bln = $('filterBulanNota').value; // format YYYY-MM
+    const bln = $('filterBulanNota').value;
     return dataNota.filter(n => {
-        if (q) {
-            const hay = ((n.toko || '') + ' ' + (n.catatan || '')).toLowerCase();
-            if (!hay.includes(q)) return false;
-        }
+        if (q) { const hay = ((n.toko||'') + ' ' + (n.catatan||'')).toLowerCase(); if (!hay.includes(q)) return false; }
         if (bln && !(n.tanggal || '').startsWith(bln)) return false;
         return true;
     });
 }
-
 function renderStats() {
     const jumlah = dataNota.length;
     const total = dataNota.reduce((s, n) => s + (Number(n.total) || 0), 0);
-    const item = dataNota.reduce((s, n) => s + (n.items ? n.items.length : 0), 0);
+    const auto = dataNota.filter(n => n.detectionStatus === 'auto').length;
     $('statNota').textContent = jumlah;
     $('statTotal').textContent = rupiah(total);
     $('statRata').textContent = rupiah(jumlah ? total / jumlah : 0);
-    $('statItem').textContent = item;
+    $('statTransfer').textContent = auto;
 }
-
 function renderNotaGrid() {
     renderedNota = getFilteredNota();
     const grid = $('notaGrid');
-
     if (renderedNota.length === 0) {
-        grid.innerHTML = `
-            <div class="empty-state">
-                <i class="fas fa-receipt"></i>
-                <div style="font-weight:600;color:#2a445a;margin-bottom:0.3rem;">Belum ada nota</div>
-                <div style="font-size:0.85rem;">Klik tombol <b>Tambah Nota</b> untuk mulai mencatat.</div>
-            </div>`;
+        grid.innerHTML = `<div class="empty-state"><i class="fas fa-receipt"></i><div style="font-weight:600;color:#2a445a;margin-bottom:0.3rem;">Belum ada nota</div><div style="font-size:0.85rem;">Klik <b>Tambah Nota</b> &amp; unggah foto.</div></div>`;
         return;
     }
-
     grid.innerHTML = renderedNota.map(n => {
-        const thumb = n.fotoUrl
-            ? `<img src="${n.fotoUrl}" alt="${escapeHtml(n.toko)}" />`
-            : `<i class="fas fa-receipt"></i>`;
+        const thumb = n.fotoUrl ? `<img src="${n.fotoUrl}" alt="${escapeHtml(n.toko)}" />` : `<i class="fas fa-receipt"></i>`;
+        const autoBadge = n.detectionStatus === 'auto' ? `<span class="auto-badge"><i class="fas fa-magic"></i> Auto</span>` : '';
+        const transferBadge = n.isTransfer ? `<span class="transfer-badge"><i class="fas fa-building-columns"></i> ${escapeHtml(n.bankName || 'Transfer')}</span>` : '';
         const jmlItem = n.items ? n.items.length : 0;
         return `
             <div class="nota-card">
-                <div class="nota-thumb" data-open="${n.id}">${thumb}</div>
+                <div class="nota-thumb" data-open="${n.id}">${thumb}${autoBadge}${transferBadge}</div>
                 <div class="nota-body">
                     <div class="nota-toko">${escapeHtml(n.toko || 'Tanpa Nama')}</div>
                     <div class="nota-meta">
                         <span><i class="far fa-calendar-alt"></i> ${formatTanggal(n.tanggal)}</span>
                         <span>·</span>
                         <span><i class="fas fa-box"></i> ${jmlItem} item</span>
+                        ${n.isTransfer ? `<span>·</span><span style="color:#2980b9;"><i class="fas fa-building-columns"></i> fee ${rupiah(n.transferFee || 0)}</span>` : ''}
                     </div>
                     <div class="nota-total">${rupiah(n.total)}</div>
                 </div>
@@ -781,152 +1144,20 @@ function renderNotaGrid() {
                 </div>
             </div>`;
     }).join('');
-
-    grid.querySelectorAll('[data-open]').forEach(el => {
-        el.addEventListener('click', () => openDetail(el.dataset.open));
-    });
-    grid.querySelectorAll('[data-edit]').forEach(el => {
-        el.addEventListener('click', () => openFormNota(getNota(el.dataset.edit)));
-    });
-    grid.querySelectorAll('[data-hapus]').forEach(el => {
-        el.addEventListener('click', () => hapusNota(el.dataset.hapus));
-    });
+    grid.querySelectorAll('[data-open]').forEach(el => el.addEventListener('click', () => openDetail(el.dataset.open)));
+    grid.querySelectorAll('[data-edit]').forEach(el => el.addEventListener('click', () => openFormNota(getNota(el.dataset.edit))));
+    grid.querySelectorAll('[data-hapus]').forEach(el => el.addEventListener('click', () => hapusNota(el.dataset.hapus)));
 }
+function renderAll() { renderStats(); renderNotaGrid(); }
+function getNota(id) { return dataNota.find(n => n.id === id) || null; }
 
-function renderAll() {
-    renderStats();
-    renderNotaGrid();
-}
-
-function getNota(id) {
-    return dataNota.find(n => n.id === id) || null;
-}
-
-/* ======================================================================
-   MODAL HELPERS
-   ====================================================================== */
+/* ================== MODAL ================== */
 function openModal(id) { $(id).classList.add('show'); }
 function closeModal(id) { $(id).classList.remove('show'); }
+document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
+document.querySelectorAll('.modal-overlay').forEach(ov => ov.addEventListener('mousedown', e => { if (e.target === ov) ov.classList.remove('show'); }));
 
-document.querySelectorAll('[data-close]').forEach(btn => {
-    btn.addEventListener('click', () => closeModal(btn.dataset.close));
-});
-document.querySelectorAll('.modal-overlay').forEach(ov => {
-    ov.addEventListener('mousedown', e => { if (e.target === ov) ov.classList.remove('show'); });
-});
-
-/* ======================================================================
-   FORM NOTA — ITEM ROWS & AUTO CALC
-   ====================================================================== */
-function tambahItemRow(item) {
-    item = item || { nama: '', qty: 1, harga: 0 };
-    const row = document.createElement('div');
-    row.className = 'item-row';
-    row.innerHTML = `
-        <input class="item-nama" placeholder="Nama barang" value="${escapeHtml(item.nama)}" />
-        <input class="item-qty" type="number" min="0" step="any" value="${item.qty || ''}" placeholder="1" />
-        <input class="item-harga" type="number" min="0" step="any" value="${item.harga || ''}" placeholder="0" />
-        <span class="item-subtotal">Rp 0</span>
-        <button type="button" class="btn-hapus-item" title="Hapus item"><i class="fas fa-times"></i></button>
-    `;
-    $('itemsContainer').appendChild(row);
-    hitungTotal();
-    return row;
-}
-
-function hitungTotal() {
-    let subtotal = 0;
-    document.querySelectorAll('#itemsContainer .item-row').forEach(row => {
-        const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
-        const harga = parseFloat(row.querySelector('.item-harga').value) || 0;
-        const sub = qty * harga;
-        row.querySelector('.item-subtotal').textContent = rupiah(sub);
-        subtotal += sub;
-    });
-
-    let diskon = parseFloat($('inpDiskon').value) || 0;
-    if (diskon < 0) diskon = 0;
-    if (diskon > subtotal) diskon = subtotal;
-
-    let pajakPersen = parseFloat($('inpPajak').value) || 0;
-    if (pajakPersen < 0) pajakPersen = 0;
-    if (pajakPersen > 100) pajakPersen = 100;
-
-    const dasarPajak = subtotal - diskon;
-    const pajak = dasarPajak * pajakPersen / 100;
-    const total = dasarPajak + pajak;
-
-    $('sumSubtotal').textContent = rupiah(subtotal);
-    $('sumDiskon').textContent = '− ' + rupiah(diskon);
-    $('sumPajak').textContent = rupiah(pajak);
-    $('sumTotal').textContent = rupiah(total);
-}
-
-$('itemsContainer').addEventListener('input', hitungTotal);
-$('itemsContainer').addEventListener('click', function (e) {
-    const btn = e.target.closest('.btn-hapus-item');
-    if (!btn) return;
-    const rows = document.querySelectorAll('#itemsContainer .item-row');
-    if (rows.length <= 1) {
-        // kosongkan baris terakhir saja
-        const row = btn.closest('.item-row');
-        row.querySelector('.item-nama').value = '';
-        row.querySelector('.item-qty').value = '';
-        row.querySelector('.item-harga').value = '';
-        hitungTotal();
-        return;
-    }
-    btn.closest('.item-row').remove();
-    hitungTotal();
-});
-
-$('btnTambahItem').addEventListener('click', () => tambahItemRow());
-$('inpDiskon').addEventListener('input', hitungTotal);
-$('inpPajak').addEventListener('input', hitungTotal);
-
-/* foto */
-$('fotoDrop').addEventListener('click', () => $('inpFotoNota').click());
-
-$('inpFotoNota').addEventListener('change', async function () {
-    const file = this.files && this.files[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) { toast('File harus berupa gambar.', true); return; }
-    try {
-        $('fotoDrop').innerHTML = '<span class="loading-spinner"></span> Mengompres gambar...';
-        const dataUrl = await compressImage(file);
-        pendingFoto = dataUrl;
-        renderFotoPreview();
-        toast('Foto nota siap disimpan.');
-    } catch (err) {
-        console.error(err);
-        toast('Gagal memproses gambar.', true);
-        resetFotoDrop();
-    }
-    this.value = '';
-});
-
-function resetFotoDrop() {
-    $('fotoDrop').innerHTML = '<i class="fas fa-camera"></i>Klik untuk pilih gambar nota (JPG / PNG)';
-}
-function renderFotoPreview() {
-    if (pendingFoto) {
-        $('fotoPreviewImg').src = pendingFoto;
-        $('fotoPreviewWrap').style.display = 'block';
-        resetFotoDrop();
-    } else {
-        $('fotoPreviewImg').src = '';
-        $('fotoPreviewWrap').style.display = 'none';
-        resetFotoDrop();
-    }
-}
-$('btnHapusFoto').addEventListener('click', function () {
-    pendingFoto = '';
-    renderFotoPreview();
-});
-
-/* ======================================================================
-   OPEN FORM (TAMBAH / EDIT)
-   ====================================================================== */
+/* ================== FORM ================== */
 function openFormNota(nota) {
     editingId = nota ? nota.id : null;
     $('modalNotaTitle').textContent = nota ? 'Edit Nota' : 'Tambah Nota';
@@ -936,105 +1167,128 @@ function openFormNota(nota) {
     $('inpDiskon').value = nota ? (nota.diskon || 0) : 0;
     $('inpPajak').value = nota ? (nota.pajakPersen || 0) : 0;
     pendingFoto = nota ? (nota.fotoUrl || '') : '';
+    detectedTotal = nota ? (nota.detectedTotal || 0) : 0;
+    detectedItems = [];
+    lastOCR = nota && nota.ocrText ? { text: nota.ocrText } : null;
+    ocrAutoApplied = false;
+    detectedTransfer = nota ? {
+        isTransfer: !!nota.isTransfer,
+        bankName: nota.bankName || '',
+        nominal: nota.transferNominal || 0,
+        fee: nota.transferFee || 0
+    } : { isTransfer: false, bankName: '', nominal: 0, fee: 0 };
+    $('ocrResult').style.display = 'none'; $('ocrProgress').style.display = 'none';
     renderFotoPreview();
-
+    if (pendingFoto) $('btnScanNota').style.display = 'flex';
     $('itemsContainer').innerHTML = '';
     const items = (nota && nota.items && nota.items.length) ? nota.items : [{ nama: '', qty: 1, harga: 0 }];
     items.forEach(it => tambahItemRow(it));
-
     hitungTotal();
     openModal('modalNota');
 }
-
 $('btnTambahNota').addEventListener('click', () => openFormNota(null));
 
-/* ======================================================================
-   SIMPAN NOTA
-   ====================================================================== */
+/* ================== SIMPAN ================== */
 $('btnSimpanNota').addEventListener('click', async function () {
     const toko = $('inpToko').value.trim();
     const tanggal = $('inpTglNota').value;
     const catatan = $('inpCatatan').value.trim();
-
     if (!toko) { toast('Nama toko wajib diisi.', true); $('inpToko').focus(); return; }
     if (!tanggal) { toast('Tanggal wajib diisi.', true); $('inpTglNota').focus(); return; }
 
-    // kumpulkan item
     const items = [];
     let valid = true;
     document.querySelectorAll('#itemsContainer .item-row').forEach(row => {
         const nama = row.querySelector('.item-nama').value.trim();
         const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
         const harga = parseFloat(row.querySelector('.item-harga').value) || 0;
-        if (!nama && qty === 0 && harga === 0) return; // baris kosong diabaikan
+        if (!nama && qty === 0 && harga === 0) return;
         if (!nama || qty <= 0) valid = false;
         items.push({ nama, qty, harga, subtotal: qty * harga });
     });
-
     if (!valid) { toast('Setiap item harus punya nama & qty > 0.', true); return; }
-    if (items.length === 0) { toast('Tambahkan minimal 1 item.', true); return; }
+
+    // Auto-record: jika kosong tapi ada deteksi transfer → catat nominal + fee
+    if (items.length === 0 && detectedTransfer.isTransfer && detectedTransfer.nominal > 0) {
+        items.push({ nama: `Transfer ${detectedTransfer.bankName || 'Bank'}`, qty: 1, harga: detectedTransfer.nominal, subtotal: detectedTransfer.nominal });
+        items.push({ nama: 'Biaya Admin Transfer (Auto)', qty: 1, harga: detectedTransfer.fee, subtotal: detectedTransfer.fee });
+        toast('Transfer terdeteksi: nominal + biaya dicatat otomatis.');
+    }
+    if (items.length === 0 && detectedTotal > 0) {
+        items.push({ nama: 'Total Sesuai Nota (Auto)', qty: 1, harga: detectedTotal, subtotal: detectedTotal });
+    }
+    if (items.length === 0) { toast('Tambahkan minimal 1 item atau unggah foto.', true); return; }
 
     const subtotal = items.reduce((s, i) => s + i.subtotal, 0);
     let diskon = parseFloat($('inpDiskon').value) || 0;
-    if (diskon < 0) diskon = 0;
-    if (diskon > subtotal) diskon = subtotal;
-    let pajakPersen = parseFloat($('inpPajak').value) || 0;
-    if (pajakPersen < 0) pajakPersen = 0;
-    if (pajakPersen > 100) pajakPersen = 100;
-    const pajak = (subtotal - diskon) * pajakPersen / 100;
+    if (diskon < 0) diskon = 0; if (diskon > subtotal) diskon = subtotal;
+    let pajakPct = parseFloat($('inpPajak').value) || 0;
+    if (pajakPct < 0) pajakPct = 0; if (pajakPct > 100) pajakPct = 100;
+    const pajak = (subtotal - diskon) * pajakPct / 100;
     const total = subtotal - diskon + pajak;
 
     const payload = {
-        toko, tanggal, catatan,
-        items, subtotal, diskon, pajakPersen, pajak, total,
+        toko, tanggal, catatan, items, subtotal, diskon, pajakPersen: pajakPct, pajak, total,
         fotoUrl: pendingFoto || '',
+        detectedTotal: detectedTotal || 0,
+        detectionStatus: detectedTotal > 0 ? 'auto' : 'manual',
+        // ===== METADATA TRANSFER =====
+        isTransfer: !!(detectedTransfer.isTransfer),
+        bankName: detectedTransfer.bankName || '',
+        transferNominal: detectedTransfer.nominal || 0,
+        transferFee: detectedTransfer.fee || 0,
+        ocrText: lastOCR && lastOCR.text ? lastOCR.text.substring(0, 5000) : '',
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     };
 
     const btn = this;
-    btn.disabled = true;
-    btn.innerHTML = '<span class="loading-spinner"></span> Menyimpan...';
-
+    btn.disabled = true; btn.innerHTML = '<span class="loading-spinner"></span> Menyimpan...';
     try {
-        if (editingId) {
-            await notaRef.doc(editingId).update(payload);
-            toast('Nota berhasil diperbarui.');
-        } else {
-            payload.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-            await notaRef.add(payload);
-            toast('Nota berhasil disimpan.');
-        }
+        if (editingId) { await notaRef.doc(editingId).update(payload); toast('Nota diperbarui.'); }
+        else { payload.createdAt = firebase.firestore.FieldValue.serverTimestamp(); await notaRef.add(payload); toast('Nota tersimpan.'); }
         closeModal('modalNota');
         await loadNota();
-    } catch (err) {
-        console.error('Save error:', err);
-        toast('Gagal menyimpan: ' + err.message, true);
-    } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Simpan';
-    }
+    } catch (err) { console.error(err); toast('Gagal menyimpan: ' + err.message, true); }
+    finally { btn.disabled = false; btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Simpan'; }
 });
 
-/* ======================================================================
-   DETAIL NOTA
-   ====================================================================== */
+/* ================== DETAIL ================== */
 function openDetail(id) {
-    const n = getNota(id);
-    if (!n) return;
+    const n = getNota(id); if (!n) return;
     currentDetailId = id;
-
     const itemsHtml = (n.items || []).map((it, i) => `
         <tr>
-            <td style="text-align:center;color:#7b8fa5;">${i + 1}</td>
+            <td style="text-align:center;color:#7b8fa5;">${i+1}</td>
             <td>${escapeHtml(it.nama || '-')}</td>
             <td class="num">${it.qty}</td>
             <td class="num">${rupiah(it.harga)}</td>
             <td class="num">${rupiah(it.subtotal != null ? it.subtotal : it.qty * it.harga)}</td>
         </tr>`).join('');
+    const fotoHtml = n.fotoUrl ? `<img src="${n.fotoUrl}" class="receipt-img" alt="Foto nota" />` : '';
 
-    const fotoHtml = n.fotoUrl
-        ? `<img src="${n.fotoUrl}" class="receipt-img" alt="Foto nota" />`
-        : '';
+    let detectionHtml = '';
+    if (n.isTransfer && n.transferNominal) {
+        const fee = n.transferFee || 0;
+        const nominal = n.transferNominal || 0;
+        detectionHtml = `
+            <div class="transfer-detail-info">
+                <div style="font-weight:700;color:#1a4d7a;margin-bottom:0.4rem;">
+                    <i class="fas fa-building-columns"></i>
+                    Struk Transfer ${n.bankName ? `· <b>${escapeHtml(n.bankName)}</b>` : ''}
+                </div>
+                <div class="t-row"><span>Nominal Transfer</span><span>${rupiah(nominal)}</span></div>
+                <div class="t-row fee"><span>Biaya Admin (otomatis)</span><span>+ ${rupiah(fee)}</span></div>
+                <div class="t-row total"><span>Total</span><span>${rupiah(nominal + fee)}</span></div>
+            </div>`;
+    } else if (n.detectedTotal) {
+        detectionHtml = `<div class="detection-info">
+            <i class="fas fa-magic"></i>
+            Total terdeteksi OCR: <b>${rupiah(n.detectedTotal)}</b>
+            ${Math.abs((n.detectedTotal || 0) - (n.total || 0)) > 1
+                ? `<span style="color:#a1581c;">· berbeda dengan total dihitung (${rupiah(n.total)})</span>`
+                : `<span style="color:#1c5f4e;">· cocok ✓</span>`}
+        </div>`;
+    }
 
     $('detailNotaContent').innerHTML = `
         <div class="receipt">
@@ -1042,17 +1296,9 @@ function openDetail(id) {
                 <h2>${escapeHtml(n.toko || 'Tanpa Nama')}</h2>
                 <div class="tgl"><i class="far fa-calendar-alt"></i> ${formatTanggal(n.tanggal)}</div>
             </div>
-            ${fotoHtml}
-            <table>
-                <thead>
-                    <tr>
-                        <th style="width:34px;">#</th>
-                        <th>Barang</th>
-                        <th style="text-align:right;">Qty</th>
-                        <th style="text-align:right;">Harga</th>
-                        <th style="text-align:right;">Subtotal</th>
-                    </tr>
-                </thead>
+            ${fotoHtml}${detectionHtml}
+            <table style="margin-top:0.9rem;">
+                <thead><tr><th style="width:34px;">#</th><th>Barang</th><th style="text-align:right;">Qty</th><th style="text-align:right;">Harga</th><th style="text-align:right;">Subtotal</th></tr></thead>
                 <tbody>${itemsHtml || '<tr><td colspan="5" style="text-align:center;color:#7b8fa5;">Tidak ada item</td></tr>'}</tbody>
             </table>
             <div style="margin-top:1rem;">
@@ -1062,121 +1308,83 @@ function openDetail(id) {
                 <div class="sum-row grand"><span>TOTAL</span><span>${rupiah(n.total)}</span></div>
             </div>
             ${n.catatan ? `<div class="catatan"><b>Catatan:</b> ${escapeHtml(n.catatan)}</div>` : ''}
-        </div>
-    `;
-
+        </div>`;
     openModal('modalDetailNota');
 }
-
 $('btnDetailPDF').addEventListener('click', function () {
-    const n = getNota(currentDetailId);
-    if (!n) return;
-    const el = $('detailNotaContent');
-    const filename = 'Nota-' + (n.toko || 'nota').replace(/[^\w\-]+/g, '_') + '-' + (n.tanggal || '') + '.pdf';
+    const n = getNota(currentDetailId); if (!n) return;
     if (typeof html2pdf === 'undefined') { toast('Library PDF belum termuat.', true); return; }
+    const filename = 'Nota-' + (n.toko || 'nota').replace(/[^\w\-]+/g, '_') + '-' + (n.tanggal || '') + '.pdf';
     html2pdf().set({
-        margin: 10,
-        filename,
-        image: { type: 'jpeg', quality: 0.95 },
+        margin: 10, filename, image: { type: 'jpeg', quality: 0.95 },
         html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    }).from(el).save().catch(err => {
-        console.error(err);
-        toast('Gagal membuat PDF.', true);
-    });
+    }).from($('detailNotaContent')).save().catch(err => { console.error(err); toast('Gagal membuat PDF.', true); });
 });
-
 $('btnDetailEdit').addEventListener('click', function () {
-    const n = getNota(currentDetailId);
-    if (!n) return;
-    closeModal('modalDetailNota');
-    openFormNota(n);
+    const n = getNota(currentDetailId); if (!n) return;
+    closeModal('modalDetailNota'); openFormNota(n);
 });
+$('btnDetailHapus').addEventListener('click', function () { if (currentDetailId) hapusNota(currentDetailId, true); });
 
-$('btnDetailHapus').addEventListener('click', function () {
-    if (currentDetailId) hapusNota(currentDetailId, true);
-});
-
-/* ======================================================================
-   HAPUS
-   ====================================================================== */
+/* ================== HAPUS ================== */
 async function hapusNota(id, fromDetail) {
-    const n = getNota(id);
-    if (!n) return;
+    const n = getNota(id); if (!n) return;
     if (!confirm(`Hapus nota "${n.toko}" tanggal ${formatTanggal(n.tanggal)}?`)) return;
     try {
         await notaRef.doc(id).delete();
         if (fromDetail) closeModal('modalDetailNota');
-        toast('Nota berhasil dihapus.');
-        await loadNota();
-    } catch (err) {
-        console.error(err);
-        toast('Gagal menghapus: ' + err.message, true);
-    }
+        toast('Nota dihapus.'); await loadNota();
+    } catch (err) { console.error(err); toast('Gagal menghapus: ' + err.message, true); }
 }
 
-/* ======================================================================
-   FILTER & EXPORT
-   ====================================================================== */
+/* ================== FILTER & EXPORT ================== */
 $('searchNota').addEventListener('input', renderNotaGrid);
 $('filterBulanNota').addEventListener('change', renderNotaGrid);
-
 $('btnExportExcel').addEventListener('click', function () {
-    if (renderedNota.length === 0) { toast('Tidak ada data untuk diexport.', true); return; }
-    const rows = [['No', 'Nama Toko', 'Tanggal', 'Jumlah Item', 'Subtotal', 'Diskon', 'Pajak', 'Total', 'Catatan']];
+    if (renderedNota.length === 0) { toast('Tidak ada data.', true); return; }
+    const rows = [['No','Nama Toko','Tanggal','Jumlah Item','Subtotal','Diskon','Pajak','Total','Transfer?','Bank','Nominal Transfer','Biaya Admin','Total Terdeteksi OCR','Status','Catatan']];
     renderedNota.forEach((n, i) => {
         rows.push([
-            i + 1,
-            n.toko || '',
-            n.tanggal || '',
+            i + 1, n.toko || '', n.tanggal || '',
             (n.items || []).length,
-            Number(n.subtotal) || 0,
-            Number(n.diskon) || 0,
-            Number(n.pajak) || 0,
-            Number(n.total) || 0,
+            Number(n.subtotal) || 0, Number(n.diskon) || 0, Number(n.pajak) || 0, Number(n.total) || 0,
+            n.isTransfer ? 'Ya' : 'Tidak',
+            n.bankName || '',
+            Number(n.transferNominal) || 0,
+            Number(n.transferFee) || 0,
+            Number(n.detectedTotal) || 0,
+            n.detectionStatus || 'manual',
             n.catatan || ''
         ]);
     });
     const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws['!cols'] = [{ wch: 5 }, { wch: 26 }, { wch: 13 }, { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 14 }, { wch: 28 }];
+    ws['!cols'] = [{wch:5},{wch:26},{wch:13},{wch:12},{wch:14},{wch:12},{wch:12},{wch:14},{wch:10},{wch:12},{wch:16},{wch:14},{wch:18},{wch:12},{wch:28}];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Daftar Nota');
     XLSX.writeFile(wb, 'Daftar-Nota-' + todayStr() + '.xlsx');
-    toast('File Excel berhasil diunduh.');
+    toast('File Excel diunduh.');
 });
 
-/* ======================================================================
-   NAVIGASI TAB & SIDEBAR MOBILE
-   ====================================================================== */
+/* ================== NAVIGASI ================== */
 document.querySelectorAll('.sidebar-menu .menu-item').forEach(item => {
     item.addEventListener('click', function () {
         document.querySelectorAll('.sidebar-menu .menu-item').forEach(m => m.classList.remove('active'));
         this.classList.add('active');
         document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-        const target = $(this.dataset.tab);
-        if (target) target.classList.add('active');
+        const target = $(this.dataset.tab); if (target) target.classList.add('active');
         const title = this.innerText.trim();
         document.querySelector('.page-title').innerHTML =
-            (this.dataset.tab === 'tab-nota'
-                ? '<i class="fas fa-file-invoice"></i> '
-                : '<i class="fas fa-circle-info"></i> ') + escapeHtml(title);
-        $('sidebar').classList.remove('open');
-        $('sidebarOverlay').classList.remove('show');
+            (this.dataset.tab === 'tab-nota' ? '<i class="fas fa-file-invoice"></i> ' : '<i class="fas fa-circle-info"></i> ') + escapeHtml(title);
+        $('sidebar').classList.remove('open'); $('sidebarOverlay').classList.remove('show');
     });
 });
-
 $('hamburgerBtn').addEventListener('click', () => {
-    $('sidebar').classList.toggle('open');
-    $('sidebarOverlay').classList.toggle('show');
+    $('sidebar').classList.toggle('open'); $('sidebarOverlay').classList.toggle('show');
 });
 $('sidebarOverlay').addEventListener('click', () => {
-    $('sidebar').classList.remove('open');
-    $('sidebarOverlay').classList.remove('show');
+    $('sidebar').classList.remove('open'); $('sidebarOverlay').classList.remove('show');
 });
-
-/* ======================================================================
-   INIT DEFAULT DATE
-   ====================================================================== */
 $('inpTglNota').value = todayStr();
 </script>
 </body>
