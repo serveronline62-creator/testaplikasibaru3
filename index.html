@@ -9,7 +9,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
-  /* ... CSS asli Anda — TIDAK DIUBAH ... */
   *{box-sizing:border-box;margin:0;padding:0}
   :root{--bg:#eef2f7;--panel:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--brand:#2563eb;--brand-dark:#1d4ed8;--green:#16a34a;--amber:#d97706;--red:#dc2626}
   body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);font-size:13px;padding:18px}
@@ -46,20 +45,28 @@
   .main-table{border-collapse:separate;border-spacing:0;min-width:max-content;width:100%}
   .main-table thead th{position:sticky;top:0;z-index:2;background:#1e293b;color:#e2e8f0;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;padding:11px 14px;text-align:left;white-space:nowrap;border-right:1px solid #334155;border-bottom:2px solid #0f172a}
   .main-table thead th:last-child{border-right:none}
-  .main-table thead th:first-child{left:0;z-index:4;background:#0f172a}
   .main-table thead th.input-col{background:#0f766e;color:#fff}
   .main-table thead th.input-col::after{content:'✎';font-size:10px;margin-left:6px;opacity:.7}
   .main-table thead th.tcode-col{background:#7c2d12;color:#fff}
   .main-table thead th.bt-col{background:#166534;color:#fff}
   .main-table thead th.bt-col::after{content:'✎';font-size:10px;margin-left:6px;opacity:.7}
+  .main-table thead th.chk-col{left:0;z-index:6;background:#0f172a;width:44px;text-align:center;padding:11px 8px;border-right:1px solid #334155}
+  .main-table thead th.btk-col{left:44px;z-index:5;background:#0f172a;min-width:240px}
   .main-table tbody td{padding:11px 14px;border-bottom:1px solid var(--line);border-right:1px solid #f1f5f9;background:#fff;white-space:nowrap;vertical-align:middle;font-size:12.5px}
   .main-table tbody td:last-child{border-right:none}
   .main-table tbody tr{cursor:pointer;transition:.12s}
   .main-table tbody tr:nth-child(even) td{background:#f8fafc}
   .main-table tbody tr:hover td{background:#eff6ff}
-  .main-table tbody td:first-child{position:sticky;left:0;z-index:1;background:#fff;font-weight:700;color:var(--brand);border-right:1px solid var(--line)}
-  .main-table tbody tr:nth-child(even) td:first-child{background:#f8fafc}
-  .main-table tbody tr:hover td:first-child{background:#eff6ff}
+  .main-table tbody td.chk-col{position:sticky;left:0;z-index:3;background:#fff;width:44px;text-align:center;padding:11px 8px;border-right:1px solid var(--line);cursor:pointer}
+  .main-table tbody td.btk-col{position:sticky;left:44px;z-index:2;background:#fff;font-weight:700;color:var(--brand);border-right:1px solid var(--line)}
+  .main-table tbody tr:nth-child(even) td.chk-col,
+  .main-table tbody tr:nth-child(even) td.btk-col{background:#f8fafc}
+  .main-table tbody tr:hover td.chk-col,
+  .main-table tbody tr:hover td.btk-col{background:#eff6ff}
+  .main-table tbody tr.selected td{background:#fef9c3 !important}
+  .main-table tbody tr.selected td.chk-col,
+  .main-table tbody tr.selected td.btk-col{background:#fef9c3 !important}
+  .main-table .chk{width:16px;height:16px;cursor:pointer;accent-color:var(--brand);vertical-align:middle}
   .main-table .btk-cell{display:flex;align-items:center;gap:10px;min-width:220px}
   .main-table .btk-icon{width:30px;height:30px;border-radius:8px;background:#dbeafe;color:var(--brand);display:grid;place-items:center;font-size:14px;flex:none}
   .main-table .btk-text{font-weight:700;color:#1e293b;letter-spacing:.2px}
@@ -73,10 +80,9 @@
   .main-table .aksi-col{position:sticky;right:0;z-index:2;background:#f1f5f9;border-left:1px solid var(--line);border-right:none;text-align:center}
   .main-table thead th.aksi-col{background:#0f172a;border-left:1px solid #334155;border-right:none}
   .main-table tbody tr:hover td.aksi-col{background:#dbeafe}
+  .main-table tbody tr.selected td.aksi-col{background:#fef08a !important}
   .main-table .btn-icon{padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:11px;font-weight:600;color:#334155;transition:.12s;display:inline-flex;align-items:center;gap:4px;margin:0 2px}
   .main-table .btn-icon:hover{background:#eff6ff;border-color:var(--brand);color:var(--brand)}
-  .main-table .btn-icon.danger{color:var(--red)}
-  .main-table .btn-icon.danger:hover{background:#fee2e2;border-color:var(--red);color:var(--red)}
   .main-table td.editable-cell{cursor:pointer;position:relative;min-width:130px;transition:background .12s}
   .main-table td.editable-cell:hover{background:#fef9c3 !important;box-shadow:inset 0 0 0 2px #fbbf24}
   .main-table td.editable-cell::after{content:'✎';position:absolute;right:5px;top:6px;font-size:10px;color:#cbd5e1;opacity:0;transition:opacity .15s}
@@ -182,6 +188,28 @@
   .alert.err{background:#fee2e2;color:#991b1b}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#0f172a;color:#fff;padding:11px 20px;border-radius:10px;font-size:13px;font-weight:600;opacity:0;transition:.28s;z-index:99;pointer-events:none;max-width:90vw;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ★ BULK ACTION BAR */
+  .bulk-bar{
+    position:fixed;bottom:24px;left:50%;
+    transform:translateX(-50%) translateY(140px);
+    background:#0f172a;color:#fff;padding:12px 18px;border-radius:12px;
+    display:flex;align-items:center;gap:14px;
+    box-shadow:0 12px 32px rgba(0,0,0,.4);
+    z-index:80;opacity:0;transition:.25s;pointer-events:none;
+    font-size:13px;font-weight:600;max-width:calc(100vw - 32px);
+  }
+  .bulk-bar.show{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
+  .bulk-bar .bulk-count{background:#3b82f6;padding:4px 12px;border-radius:8px;font-weight:700;font-size:14px}
+  .bulk-bar button{
+    background:#dc2626;color:#fff;border:none;padding:9px 16px;border-radius:8px;
+    font-size:12.5px;font-weight:700;cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;transition:.15s;
+  }
+  .bulk-bar button:hover{background:#b91c1c}
+  .bulk-bar button.ghost{background:rgba(255,255,255,.15);color:#fff}
+  .bulk-bar button.ghost:hover{background:rgba(255,255,255,.28)}
+
   .login-screen{position:fixed;inset:0;display:none;place-items:center;padding:20px;z-index:200;background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 55%,#0f766e 100%)}
   .login-screen.show{display:grid}
   .login-card{width:min(400px,100%);background:#fff;border-radius:18px;padding:32px 28px;box-shadow:0 30px 70px rgba(0,0,0,.45);text-align:center;animation:pop .22s ease}
@@ -213,7 +241,15 @@
   .export-menu button .em-sub{display:block;font-size:10.5px;color:#94a3b8;font-weight:500;margin-top:2px}
   .export-menu button:hover .em-sub{color:var(--brand)}
   .export-menu .em-sep{height:1px;background:var(--line);margin:4px 8px}
-  @media(max-width:640px){body{padding:10px}.page-head{padding:16px}.page-head h1{font-size:16px}.head-badge{display:none}.user-chip #userName{display:none}}
+  @media(max-width:640px){
+    body{padding:10px}
+    .page-head{padding:16px}
+    .page-head h1{font-size:16px}
+    .head-badge{display:none}
+    .user-chip #userName{display:none}
+    .bulk-bar{left:16px;right:16px;transform:translateY(140px);justify-content:space-between}
+    .bulk-bar.show{transform:translateY(0)}
+  }
 </style>
 </head>
 <body>
@@ -274,18 +310,18 @@
     <option>Open</option><option>Proses</option><option>Selesai</option><option>Batal</option>
   </select>
   <button class="btn green" id="importBtn">📥 Upload Excel</button>
-  <button class="btn ghost" id="uploadBuktiTerimaBtn" title="Upload file Bukti Terima — dicocokkan otomatis via kolom Bukti Transaksi Kirim">📎 Upload Bukti Terima</button>
+  <button class="btn ghost" id="uploadBuktiTerimaBtn" title="Upload file Bukti Terima">📎 Upload Bukti Terima</button>
   <div class="export-wrap">
     <button class="btn excel" id="exportBtn">⬇ Download Excel ▾</button>
     <div class="export-menu" id="exportMenu">
       <button data-mode="full" type="button">
         <span class="em-icon">📋</span>
-        <span><span style="display:block">Data Lengkap (per Item)</span><span class="em-sub">Semua kolom · 1 baris = 1 part number · Termasuk kolom BUKTI TERIMA</span></span>
+        <span><span style="display:block">Data Lengkap (per Item)</span><span class="em-sub">Semua kolom · 1 baris = 1 part number</span></span>
       </button>
       <div class="em-sep"></div>
       <button data-mode="front" type="button">
         <span class="em-icon">📊</span>
-        <span><span style="display:block">Tampilan Depan (per Grup)</span><span class="em-sub">Sesuai tabel utama · 1 baris = 1 Bukti Transaksi · Termasuk kolom BUKTI TERIMA</span></span>
+        <span><span style="display:block">Tampilan Depan (per Grup)</span><span class="em-sub">Sesuai tabel utama · 1 baris = 1 Bukti Transaksi</span></span>
       </button>
     </div>
   </div>
@@ -328,7 +364,7 @@
           <span class="key" id="detailKey">-</span>
           <span class="count-pill" id="detailCount">0 item</span>
         </div>
-        <div class="detail-hint">Tampilan spreadsheet — kolom <b>Nomor</b> di sini menampilkan nomor urut baru sesuai urutan item (1, 2, 3, …)</div>
+        <div class="detail-hint">Tampilan spreadsheet — kolom <b>Nomor</b> di sini menampilkan nomor urut baru sesuai urutan item</div>
       </div>
       <button class="close-x" id="detailCloseX">✕</button>
     </div>
@@ -339,8 +375,6 @@
       </table>
     </div>
     <div class="modal-foot">
-      <!-- ★ TOMBOL BARU: Hapus seluruh grup -->
-      <button class="btn danger" id="detailDeleteGroupBtn" title="Hapus seluruh grup Bukti Transaksi Kirim ini">🗑 Hapus Grup Ini</button>
       <div class="detail-summary" id="detailSummary">-</div>
       <div class="spacer"></div>
       <button class="btn ghost" id="detailMetaBtn">✏ Edit Info Pengiriman</button>
@@ -369,7 +403,7 @@
 <div class="overlay" id="importOverlay">
   <div class="modal small">
     <div class="modal-head">
-      <div><h2>📥 Upload Data dari Excel</h2><div class="sub">Format: .xlsx, .xls, .csv — header baris pertama harus sesuai nama kolom</div></div>
+      <div><h2>📥 Upload Data dari Excel</h2><div class="sub">Format: .xlsx, .xls, .csv</div></div>
       <button class="close-x" id="importCloseX">✕</button>
     </div>
     <div class="modal-body">
@@ -410,17 +444,14 @@
 <div class="overlay" id="buktiTerimaOverlay">
   <div class="modal small">
     <div class="modal-head">
-      <div>
-        <h2>📎 Upload Bukti Terima</h2>
-        <div class="sub">Sistem mencocokkan baris file dengan data existing berdasarkan kolom <b>Bukti Transaksi Kirim</b> · jika file punya <b>Part Number</b>, pencocokan jadi lebih spesifik</div>
-      </div>
+      <div><h2>📎 Upload Bukti Terima</h2><div class="sub">Sistem mencocokkan baris file dengan data existing berdasarkan kolom <b>Bukti Transaksi Kirim</b></div></div>
       <button class="close-x" id="buktiTerimaCloseX">✕</button>
     </div>
     <div class="modal-body">
       <div class="drop-zone" id="btDropZone">
         <div class="icon">📎</div>
         <div class="ttl">Klik atau tarik file Excel ke sini</div>
-        <div class="hint">Wajib: kolom <b>Bukti Transaksi Kirim</b> &amp; <b>BUKTI TERIMA</b> · Opsional: <b>Part Number</b></div>
+        <div class="hint">Wajib: <b>Bukti Transaksi Kirim</b> &amp; <b>BUKTI TERIMA</b></div>
       </div>
       <input type="file" id="btFileInput" accept=".xlsx,.xls,.csv" style="display:none">
       <div class="file-chip" id="btFileChip">
@@ -446,6 +477,14 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- ★ BULK ACTION BAR: muncul saat ada grup yang dicentang -->
+<div class="bulk-bar" id="bulkBar">
+  <span class="bulk-count" id="bulkCount">0</span>
+  <span>grup dipilih</span>
+  <button class="ghost" id="bulkClearBtn">Batal</button>
+  <button id="bulkDeleteBtn">🗑 Hapus Terpilih</button>
+</div>
 
 <script>
 /* =========================================================
@@ -510,6 +549,7 @@ let importMapping = {};
 let importMetaMap = {};
 let btImportRows = [];
 let btMatches    = [];
+let selectedKeys = new Set();   /* ★ grup yang dicentang untuk dihapus */
 
 let currentUser = null;
 let fsReady = false;
@@ -605,11 +645,12 @@ function getGroups(){
 }
 
 /* =========================================================
-   MAIN TABLE
+   MAIN TABLE HEAD
 ========================================================= */
 function buildMainHead(){
   const th = [
-    '<th style="min-width:240px">Bukti Transaksi Kirim</th>',
+    '<th class="chk-col"><input type="checkbox" id="selectAllChk" class="chk" title="Pilih semua grup yang terlihat"></th>',
+    '<th class="btk-col" style="min-width:240px">Bukti Transaksi Kirim</th>',
     ...GROUP_FIELDS.map(f=>{
       const cls = f.key === 'tcode' ? 'input-col tcode-col' : 'input-col';
       return `<th class="${cls}">${esc(f.label)}</th>`;
@@ -621,23 +662,32 @@ function buildMainHead(){
   $('#mainThead').innerHTML = `<tr>${th}</tr>`;
 }
 
+/* =========================================================
+   RENDER TABLE
+========================================================= */
 function renderTable(){
   const groups = getGroups();
   const tbody  = $('#mainTbody');
-  const totalCols = 1 + GROUP_FIELDS.length + 3;
+  const totalCols = 2 + GROUP_FIELDS.length + 3;
 
   if(groups.size === 0){
     const anyData = data.length > 0;
     tbody.innerHTML = `<tr><td colspan="${totalCols}">
       <div class="empty"><div class="big">${anyData ? '🔎' : '📭'}</div>
-      <div>${anyData ? 'Tidak ada data yang cocok dengan pencarian / filter.' : 'Belum ada data. Klik <b>＋ Tambah Data</b> atau <b>📥 Upload Excel</b> untuk mulai.'}</div>
-      </div></td></tr>`;
+      <div>${anyData
+        ? 'Tidak ada data yang cocok dengan pencarian / filter.'
+        : 'Belum ada data. Klik <b>＋ Tambah Data</b> atau <b>📥 Upload Excel</b> untuk mulai.'}</div>
+      </div>
+    </td></tr>`;
+    const selAll = $('#selectAllChk');
+    if(selAll){ selAll.checked = false; selAll.indeterminate = false; }
   }else{
     const entries = [...groups.entries()].sort((a,b)=> a[0].localeCompare(b[0]));
     tbody.innerHTML = entries.map(([key, items])=>{
       const meta = getMeta(key);
       const totalQty = items.reduce((a,d)=> a + (parseInt(d.qty)||0), 0);
       const sites = [...new Set(items.map(d=>d.site).filter(Boolean))].join(', ') || '-';
+      const checked = selectedKeys.has(key);
 
       const metaCells = GROUP_FIELDS.map(f=>{
         let raw = meta[f.key] ?? '';
@@ -656,8 +706,11 @@ function renderTable(){
       const btDisplay = btValues.length ? esc(btValues.join(', ')) : '<span class="meta-empty">—</span>';
       const btCell = `<td class="editable-cell bt-edit-cell" data-key="${esc(key)}" title="Bukti Terima untuk grup ini — klik untuk edit (berlaku ke SEMUA item di grup)">${btDisplay}</td>`;
 
-      return `<tr data-key="${esc(key)}">
-        <td>
+      return `<tr data-key="${esc(key)}" class="${checked ? 'selected' : ''}">
+        <td class="chk-col">
+          <input type="checkbox" class="chk row-chk" data-key="${esc(key)}" ${checked ? 'checked' : ''} title="Centang untuk dipilih">
+        </td>
+        <td class="btk-col">
           <div class="btk-cell">
             <div class="btk-icon">📄</div>
             <div>
@@ -672,17 +725,16 @@ function renderTable(){
         <td class="aksi-col">
           <button class="btn-icon meta-btn" data-key="${esc(key)}" title="Form lengkap info pengiriman">✏ Form</button>
           <button class="btn-icon view-btn" data-key="${esc(key)}" title="Lihat detail item">👁 Detail</button>
-          <!-- ★★★ TOMBOL BARU: Hapus per grup ★★★ -->
-          <button class="btn-icon danger del-group-btn" data-key="${esc(key)}" title="Hapus seluruh grup Bukti Transaksi Kirim ini">🗑 Hapus</button>
         </td>
       </tr>`;
     }).join('');
 
-    /* Row click → open detail */
+    /* Row click → detail (kecuali klik checkbox / editable cell / tombol) */
     tbody.querySelectorAll('tr[data-key]').forEach(tr=>{
       tr.addEventListener('click', (e)=>{
         if(e.target.closest('.editable-cell')) return;
         if(e.target.closest('.btn-icon')) return;
+        if(e.target.closest('.chk-col')) return;
         openDetail(tr.dataset.key);
       });
     });
@@ -697,11 +749,25 @@ function renderTable(){
       b.addEventListener('click', e=>{ e.stopPropagation(); openDetail(b.dataset.key); });
     });
 
-    /* ★★★ BARU: Hapus grup button ★★★ */
-    tbody.querySelectorAll('.del-group-btn').forEach(b=>{
-      b.addEventListener('click', e=>{
+    /* Checkbox row */
+    tbody.querySelectorAll('.row-chk').forEach(cb=>{
+      cb.addEventListener('click', e => e.stopPropagation());
+      cb.addEventListener('change', ()=>{
+        const key = cb.dataset.key;
+        if(cb.checked) selectedKeys.add(key); else selectedKeys.delete(key);
+        cb.closest('tr').classList.toggle('selected', cb.checked);
+        updateBulkBar();
+        updateSelectAllState();
+      });
+    });
+
+    /* Klik area cell checkbox juga toggle */
+    tbody.querySelectorAll('td.chk-col').forEach(td=>{
+      td.addEventListener('click', e=>{
+        if(e.target.classList.contains('row-chk')) return;
         e.stopPropagation();
-        deleteGroup(b.dataset.key);
+        const cb = td.querySelector('.row-chk');
+        if(cb){ cb.checked = !cb.checked; cb.dispatchEvent(new Event('change', {bubbles:true})); }
       });
     });
 
@@ -709,31 +775,61 @@ function renderTable(){
     tbody.querySelectorAll('.editable-cell').forEach(td=>{
       td.addEventListener('click', e=>{ e.stopPropagation(); startEditCell(td); });
     });
+
+    updateSelectAllState();
   }
   updateStats();
   refreshSiteFilter();
+  updateBulkBar();
 }
 
 /* =========================================================
-   ★★★ FUNGSI BARU: HAPUS PER GRUP (BUKTI TRANSAKSI KIRIM) ★★★
+   SELECT-ALL STATE
 ========================================================= */
-function deleteGroup(key){
-  if(!key) return;
+function updateSelectAllState(){
+  const selAll = $('#selectAllChk');
+  if(!selAll) return;
+  const visibleKeys = [...getGroups().keys()];
+  if(!visibleKeys.length){ selAll.checked = false; selAll.indeterminate = false; return; }
+  const allSel  = visibleKeys.every(k => selectedKeys.has(k));
+  const someSel = visibleKeys.some(k => selectedKeys.has(k));
+  selAll.checked = allSel;
+  selAll.indeterminate = !allSel && someSel;
+}
 
-  const items = data.filter(d => groupKey(d) === key);
-  if(!items.length){ toast('⚠️ Tidak ada data pada grup ini'); return; }
+/* =========================================================
+   BULK BAR
+========================================================= */
+function updateBulkBar(){
+  const bar = $('#bulkBar');
+  const cnt = $('#bulkCount');
+  if(!bar || !cnt) return;
+  const n = selectedKeys.size;
+  cnt.textContent = n;
+  bar.classList.toggle('show', n > 0);
+}
 
-  const totalQty = items.reduce((a,d)=> a + (parseInt(d.qty)||0), 0);
-  const label    = key === NO_BUKTI_KEY ? '(Tanpa Bukti Transaksi Kirim)' : key;
-  const preview  = items.slice(0, 5).map(d => `  • ${d.partNumber || '-'} (Qty ${d.qty || 0})`).join('\n');
-  const more     = items.length > 5 ? `\n  ... dan ${items.length - 5} item lainnya` : '';
+/* =========================================================
+   BULK DELETE
+========================================================= */
+function deleteSelectedGroups(){
+  const keys = [...selectedKeys].filter(k => data.some(d => groupKey(d) === k));
+  if(!keys.length){ toast('⚠️ Tidak ada grup dipilih'); return; }
+
+  const totalItems = keys.reduce((a,k) => a + data.filter(d => groupKey(d) === k).length, 0);
+  const totalQty   = keys.reduce((a,k) =>
+    a + data.filter(d => groupKey(d) === k).reduce((s,d) => s + (parseInt(d.qty)||0), 0), 0);
+
+  const preview = keys.slice(0, 5).map(k => {
+    const items = data.filter(d => groupKey(d) === k);
+    return `  • ${k} (${items.length} item)`;
+  }).join('\n');
+  const more = keys.length > 5 ? `\n  ... dan ${keys.length - 5} grup lainnya` : '';
 
   const msg =
-`Hapus SELURUH grup Bukti Transaksi Kirim?
+`Hapus ${keys.length} grup Bukti Transaksi Kirim terpilih?
 
-"${label}"
-
-${items.length} item · Total Qty ${totalQty}
+${keys.length} grup · ${totalItems} item · Total Qty ${totalQty}
 
 ${preview}${more}
 
@@ -741,19 +837,17 @@ ${preview}${more}
 
   if(!confirm(msg)) return;
 
-  data = data.filter(d => groupKey(d) !== key);
-
-  if(groupMeta[key]){
-    delete groupMeta[key];
-    saveMeta();
-  }
-
+  data = data.filter(d => !selectedKeys.has(groupKey(d)));
+  keys.forEach(k => { if(groupMeta[k]) delete groupMeta[k]; });
+  saveMeta();
   saveData();
 
-  if(currentDetailKey === key) closeDetail();
+  const hadDetail = currentDetailKey && keys.includes(currentDetailKey);
+  selectedKeys.clear();
+  if(hadDetail) closeDetail();
 
   renderTable();
-  toast(`🗑 Grup "${label}" dihapus (${items.length} item)`);
+  toast(`🗑 ${keys.length} grup dihapus (${totalItems} item)`);
 }
 
 /* =========================================================
@@ -1326,7 +1420,7 @@ function closeImportModal(){ $('#importOverlay').classList.remove('show'); }
 function handleFile(file){
   if(!file) return;
   const ext = file.name.split('.').pop().toLowerCase();
-  if(!['xlsx','xls','csv'].includes(ext)){ showAlert('Format file tidak didukung. Gunakan .xlsx, .xls, atau .csv', 'err'); return; }
+  if(!['xlsx','xls','csv'].includes(ext)){ showAlert('Format file tidak didukung.', 'err'); return; }
   $('#fcName').textContent = file.name;
   $('#fcMeta').textContent = (file.size/1024).toFixed(1) + ' KB · membaca...';
   $('#fileChip').classList.add('show');
@@ -1337,7 +1431,7 @@ function handleFile(file){
       const wb = XLSX.read(e.target.result, {type:'binary', cellDates:true, dateNF:'yyyy-mm-dd'});
       const ws = wb.Sheets[wb.SheetNames[0]];
       const json = XLSX.utils.sheet_to_json(ws, {defval:'', raw:false});
-      if(!json.length){ showAlert('File kosong atau tidak ada baris data.', 'err'); $('#fcMeta').textContent = '0 baris'; $('#importConfirmBtn').disabled = true; return; }
+      if(!json.length){ showAlert('File kosong.', 'err'); $('#fcMeta').textContent = '0 baris'; $('#importConfirmBtn').disabled = true; return; }
       const headers = Object.keys(json[0]);
       importMapping = mapHeaders(headers);
       const metaMap = mapMetaHeaders(headers);
@@ -1389,13 +1483,13 @@ function handleFile(file){
       const hasPart = importMapping.partNumber !== undefined;
 
       if(!hasBTK){
-        showAlert('Kolom "Bukti Transaksi Kirim" tidak ditemukan. Semua baris masuk ke grup "(Tanpa Bukti Transaksi Kirim)".', 'warn');
+        showAlert('Kolom "Bukti Transaksi Kirim" tidak ditemukan.', 'warn');
         $('#importConfirmBtn').disabled = false;
       }else if(!hasSite && !hasPart){
         showAlert('Kolom "Site" dan "Part Number" tidak ditemukan.', 'err');
         $('#importConfirmBtn').disabled = true;
       }else{
-        showAlert('✓ File berhasil dibaca. Periksa preview lalu klik "Import Sekarang".', 'info');
+        showAlert('✓ File berhasil dibaca.', 'info');
         $('#importConfirmBtn').disabled = false;
       }
     }catch(err){
@@ -1626,9 +1720,14 @@ function init(){
 
   buildMainHead(); buildForm(); buildMetaForm(); renderTable();
 
-  $('#searchInput').addEventListener('input', renderTable);
-  $('#siteFilter').addEventListener('change', renderTable);
-  $('#statusFilter').addEventListener('change', renderTable);
+  /* Filter & search: clear selection saat berubah (biar aman) */
+  function onFilterChange(){
+    selectedKeys.clear();
+    renderTable();
+  }
+  $('#searchInput').addEventListener('input', onFilterChange);
+  $('#siteFilter').addEventListener('change', onFilterChange);
+  $('#statusFilter').addEventListener('change', onFilterChange);
 
   $('#addBtn').addEventListener('click', ()=> openModal(null));
   $('#closeX').addEventListener('click', closeModal);
@@ -1656,10 +1755,20 @@ function init(){
     openMetaModal(key);
   });
 
-  /* ★★★ EVENT BARU: Tombol "Hapus Grup Ini" di modal Detail ★★★ */
-  $('#detailDeleteGroupBtn').addEventListener('click', ()=>{
-    const key = currentDetailKey;
-    if(key) deleteGroup(key);
+  /* ★ SELECT-ALL checkbox di header */
+  $('#selectAllChk').addEventListener('change', (e)=>{
+    const visibleKeys = [...getGroups().keys()];
+    if(e.target.checked) visibleKeys.forEach(k => selectedKeys.add(k));
+    else                 visibleKeys.forEach(k => selectedKeys.delete(k));
+    renderTable();
+  });
+
+  /* ★ BULK ACTION BAR */
+  $('#bulkDeleteBtn').addEventListener('click', deleteSelectedGroups);
+  $('#bulkClearBtn').addEventListener('click', ()=>{
+    selectedKeys.clear();
+    renderTable();
+    toast('Seleksi dibatalkan');
   });
 
   $('#exportBtn').addEventListener('click', e=>{
@@ -1681,7 +1790,7 @@ function init(){
 
   $('#templateBtn').addEventListener('click', downloadTemplateExcel);
 
-  /* ===== IMPORT MODAL ===== */
+  /* IMPORT MODAL */
   $('#importBtn').addEventListener('click', openImportModal);
   $('#importCloseX').addEventListener('click', closeImportModal);
   $('#importCancelBtn').addEventListener('click', closeImportModal);
@@ -1708,7 +1817,7 @@ function init(){
     $('#importConfirmBtn').disabled = true;
   });
 
-  /* ===== BUKTI TERIMA MODAL ===== */
+  /* BUKTI TERIMA MODAL */
   $('#uploadBuktiTerimaBtn').addEventListener('click', openBuktiTerimaModal);
   $('#buktiTerimaCloseX').addEventListener('click', closeBuktiTerimaModal);
   $('#btCancelBtn').addEventListener('click', closeBuktiTerimaModal);
@@ -1784,8 +1893,8 @@ async function handleAuthChange(user){
     currentUser = user;
     $('#loginScreen').classList.remove('show');
     $('#loadingScreen').classList.add('show');
-    initOnce();               // muat dari localStorage + bind event
-    await loadFromFirestore();// override dengan cloud jika tersedia
+    initOnce();
+    await loadFromFirestore();
     renderTable();
     $('#loadingScreen').classList.remove('show');
     $('#appWrap').style.display = 'block';
@@ -1839,7 +1948,6 @@ function handleDemoLogin(e){
    BOOT
 ========================================================= */
 (function boot(){
-  // Ganti dengan config Firebase Anda. Kosongkan apiKey → Mode Demo (localStorage).
   const firebaseConfig = {
     apiKey:            "",
     authDomain:        "",
@@ -1867,7 +1975,6 @@ function handleDemoLogin(e){
       if(confirm('Keluar dari aplikasi?')) auth.signOut();
     });
   }else{
-    // Demo mode: tanpa Firebase, tanpa login wajib
     $('#loadingScreen').classList.remove('show');
     $('#loginScreen').classList.add('show');
     $('#loginForm').addEventListener('submit', handleDemoLogin);
