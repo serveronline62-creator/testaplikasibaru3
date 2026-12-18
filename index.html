@@ -4,236 +4,49 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Outstanding Pengiriman ( GOTW ) - POLYTRON KUPANG</title>
-    
+
     <!-- LIBRARY EXCEL (SheetJS) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
     <style>
-        /* --- RESET & BASE STYLE --- */
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f6f9;
-            margin: 0;
-            padding: 0;
-            font-size: 13px; 
-        }
-
-        /* --- HEADER STYLE --- */
-        .top-header {
-            display: flex;
-            height: 55px;
-            background-color: #d3d3d3;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-            border-bottom: 4px solid #cc0000;
-        }
-        .header-logo {
-            background-color: #cc0000;
-            color: white;
-            padding: 0 25px;
-            display: flex;
-            align-items: center;
-            font-weight: 900;
-            font-size: 22px;
-            letter-spacing: 1px;
-            z-index: 2;
-        }
-        .header-logo span {
-            font-size: 14px;
-            margin-left: 8px;
-            font-weight: normal;
-            letter-spacing: normal;
-        }
-        .header-title {
-            flex-grow: 1;
-            display: flex;
-            align-items: center;
-            padding-left: 25px;
-            font-size: 18px;
-            font-weight: 800;
-            color: #444;
-        }
-        .header-status {
-            background-color: #cc0000;
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0 30px 0 60px;
-            font-size: 14px;
-            font-weight: bold;
-            clip-path: polygon(30px 0, 100% 0, 100% 100%, 0 100%);
-        }
-        .header-status svg {
-            width: 16px;
-            height: 16px;
-            margin-right: 8px;
-            fill: currentColor;
-        }
-
-        /* --- MAIN CONTAINER --- */
-        .main-container {
-            max-width: 98%; 
-            margin: 25px auto;
-            padding: 0 20px;
-        }
-        .content-box {
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 0 10px rgba(0,0,0,0.05);
-            overflow-x: auto; 
-        }
-
-        /* --- BUTTONS --- */
-        .header-actions {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 15px;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-        .action-group-left {
-            display: flex; 
-            gap: 10px; 
-            flex-direction: column;
-        }
-        .action-group-right {
-            display: flex;
-            gap: 10px;
-            align-items: flex-start;
-        }
-        .btn {
-            padding: 6px 12px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-weight: bold;
-            color: white;
-            font-size: 12px;
-            transition: background 0.2s;
-            white-space: nowrap;
-        }
-        .btn-upload { background-color: #007bff; }
-        .btn-upload:hover { background-color: #0056b3; }
-        .btn-upload-info { background-color: #ff9800; } 
-        .btn-upload-info:hover { background-color: #e68a00; }
-        .btn-download { background-color: #28a745; }
-        .btn-download:hover { background-color: #218838; }
-        .btn-delete-all { background-color: #dc3545; }
-        .btn-delete-all:hover { background-color: #c82333; }
-
-        .btn-back {
-            background-color: #a0a0a0;
-            color: white;
-            padding: 5px 12px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 12px;
-        }
-        .btn-back:hover { background-color: #888; }
-        .btn-delete {
-            background-color: #dc3545;
-            color: white;
-            border: none;
-            padding: 4px 8px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 11px;
-        }
-        .btn-delete:hover { background-color: #c82333; }
-        .info-text {
-            font-size: 11px;
-            color: #666;
-            display: block;
-        }
-
-        /* --- TABLE STYLE (AUTO WIDTH MENGIKUTI TEKS) --- */
-        table {
-            width: auto;
-            min-width: 100%;
-            table-layout: auto;
-            border-collapse: collapse;
-            font-size: 12px; 
-            white-space: nowrap; 
-        }
-        th, td {
-            border: 1px solid #ddd;
-            padding: 6px 8px;
-            text-align: left;
-            width: auto;
-        }
-        th {
-            background-color: #cc0000;
-            color: white;
-            font-weight: bold;
-            text-align: center;
-        }
-        th:nth-child(8), td:nth-child(8) {
-            border-left: 3px solid #333;
-        }
+        body { font-family: Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 0; font-size: 13px; }
+        .top-header { display: flex; height: 55px; background-color: #d3d3d3; box-shadow: 0 2px 5px rgba(0,0,0,0.1); border-bottom: 4px solid #cc0000; }
+        .header-logo { background-color: #cc0000; color: white; padding: 0 25px; display: flex; align-items: center; font-weight: 900; font-size: 22px; letter-spacing: 1px; z-index: 2; }
+        .header-logo span { font-size: 14px; margin-left: 8px; font-weight: normal; letter-spacing: normal; }
+        .header-title { flex-grow: 1; display: flex; align-items: center; padding-left: 25px; font-size: 18px; font-weight: 800; color: #444; }
+        .header-status { background-color: #cc0000; color: white; display: flex; align-items: center; justify-content: center; padding: 0 30px 0 60px; font-size: 14px; font-weight: bold; clip-path: polygon(30px 0, 100% 0, 100% 100%, 0 100%); }
+        .header-status svg { width: 16px; height: 16px; margin-right: 8px; fill: currentColor; }
+        .main-container { max-width: 98%; margin: 25px auto; padding: 0 20px; }
+        .content-box { background-color: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.05); overflow-x: auto; }
+        .tab-bar { display: flex; gap: 6px; padding-left: 4px; }
+        .tab-btn { background-color: #e6e6e6; color: #555; border: 1px solid #d0d0d0; border-bottom: none; border-radius: 8px 8px 0 0; padding: 10px 22px; cursor: pointer; font-weight: 700; font-size: 12.5px; transition: all .15s; white-space: nowrap; }
+        .tab-btn:hover { background-color: #dcdcdc; }
+        .tab-btn.active { background-color: #cc0000; color: #fff; border-color: #cc0000; }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; border-top-left-radius: 0; border-top-right-radius: 0; }
+        .header-actions { display: flex; justify-content: space-between; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+        .action-group-left { display: flex; gap: 10px; flex-direction: column; }
+        .action-group-right { display: flex; gap: 10px; align-items: flex-start; }
+        .btn { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; color: white; font-size: 12px; transition: background 0.2s; white-space: nowrap; }
+        .btn-upload { background-color: #007bff; } .btn-upload:hover { background-color: #0056b3; }
+        .btn-upload-info { background-color: #ff9800; } .btn-upload-info:hover { background-color: #e68a00; }
+        .btn-download { background-color: #28a745; } .btn-download:hover { background-color: #218838; }
+        .btn-delete-all { background-color: #dc3545; } .btn-delete-all:hover { background-color: #c82333; }
+        .btn-back { background-color: #a0a0a0; color: white; padding: 5px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; } .btn-back:hover { background-color: #888; }
+        .btn-delete { background-color: #dc3545; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; } .btn-delete:hover { background-color: #c82333; }
+        .info-text { font-size: 11px; color: #666; display: block; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+        th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; }
+        th { background-color: #cc0000; color: white; font-weight: bold; text-align: center; }
+        #dataTable1 th:nth-child(8), #dataTable1 td:nth-child(8) { border-left: 3px solid #333; }
         th.info-header { background-color: #b30000; }
         tr:nth-child(even) { background-color: #f9f9f9; }
         tr:hover { background-color: #f1f1f1; }
-
-        /* --- INPUT MANUAL DI DALAM TABEL (AUTO WIDTH) --- */
-        .cell-input {
-            width: auto;
-            min-width: 40px;
-            box-sizing: border-box;
-            border: 1px solid #e0e0e0;
-            background-color: #fafafa;
-            font-family: Arial, sans-serif;
-            font-size: 12px;
-            padding: 3px 5px;
-            color: #333;
-            border-radius: 3px;
-            transition: border-color 0.2s, background-color 0.2s;
-            field-sizing: content;
-        }
-        .cell-input:hover {
-            border-color: #999;
-            background-color: #fff;
-        }
-        .cell-input:focus {
-            border-color: #007bff;
-            background-color: #fff;
-            outline: none;
-            box-shadow: 0 0 0 2px rgba(0,123,255,0.15);
-        }
-        .cell-input.short-input {
-            text-align: center;
-        }
-
-        /* --- PAGINATION & FOOTER --- */
-        .pagination {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-top: 15px;
-            font-size: 12px;
-            border-top: 1px solid #eee;
-            padding-top: 15px;
-        }
+        .empty-row td { text-align: center; padding: 22px; color: #888; font-style: italic; background: #fafafa !important; }
+        .pagination { display: flex; justify-content: space-between; align-items: center; margin-top: 15px; font-size: 12px; border-top: 1px solid #eee; padding-top: 15px; }
         .pagination select { padding: 4px; border-radius: 4px; font-size: 12px; border: 1px solid #ccc; }
-        .pagination .page-btn {
-            padding: 5px 10px;
-            border: 1px solid #ccc;
-            background-color: #f8f8f8;
-            cursor: pointer;
-            border-radius: 4px;
-            font-size: 12px;
-        }
-        .pagination .page-btn:hover { background-color: #e0e0e0; }
-        .bottom-footer {
-            background-color: #333;
-            color: #aaa;
-            text-align: center;
-            padding: 15px;
-            font-size: 12px;
-            margin-top: 40px;
-            border-top: 3px solid #cc0000;
-        }
+        .pagination .page-btn { padding: 5px 10px; border: 1px solid #ccc; background-color: #f8f8f8; cursor: pointer; border-radius: 4px; font-size: 12px; } .pagination .page-btn:hover { background-color: #e0e0e0; }
+        .bottom-footer { background-color: #333; color: #aaa; text-align: center; padding: 15px; font-size: 12px; margin-top: 40px; border-top: 3px solid #cc0000; }
     </style>
 </head>
 <body>
@@ -248,27 +61,32 @@
     </header>
 
     <main class="main-container">
-        <div class="content-box">
-            
+
+        <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTab(1, this)">TAB 1 — Outstanding GOTW</button>
+            <button class="tab-btn" onclick="switchTab(2, this)">TAB 2 — Info Pengiriman</button>
+            <button class="tab-btn" onclick="switchTab(3, this)">TAB 3</button>
+        </div>
+
+        <!-- ================= TAB 1 ================= -->
+        <div class="content-box tab-pane active" id="tab1">
             <div class="header-actions">
                 <div class="action-group-left">
                     <div style="display: flex; gap: 10px;">
-                        <input type="file" id="fileInput" accept=".xlsx, .xls" style="display: none;" onchange="uploadData(event)">
-                        <button class="btn btn-upload" onclick="document.getElementById('fileInput').click()">📁 Upload Data Utama</button>
-
-                        <input type="file" id="fileInputPengiriman" accept=".xlsx, .xls" style="display: none;" onchange="uploadPengiriman(event)">
-                        <button class="btn btn-upload-info" onclick="document.getElementById('fileInputPengiriman').click()">🚚 Upload Info Pengiriman</button>
+                        <input type="file" id="fileInput1" accept=".xlsx, .xls" style="display: none;" onchange="uploadData(event, 'tableBody1', 'fileInput1', 'tab1')">
+                        <button class="btn btn-upload" onclick="document.getElementById('fileInput1').click()">📁 Upload Data Utama</button>
+                        <input type="file" id="fileInputPengiriman1" accept=".xlsx, .xls" style="display: none;" onchange="uploadPengiriman(event, 'tableBody1', 'fileInputPengiriman1')">
+                        <button class="btn btn-upload-info" onclick="document.getElementById('fileInputPengiriman1').click()">🚚 Upload Info Pengiriman</button>
                     </div>
-                    <span class="info-text">*Syarat Upload Info Pengiriman: File Excel wajib memiliki kolom <b>Document Number</b>. Kolom BUKTI BUKU otomatis difilter hanya nomor yang sama dengan Document Number.</span>
+                    <span class="info-text">*Syarat Upload Info Pengiriman: File Excel wajib memiliki kolom <b>Document Number</b>.</span>
                 </div>
-                
                 <div class="action-group-right">
-                    <button class="btn btn-delete-all" onclick="deleteAllData()">🗑️ Hapus Semua</button>
-                    <button class="btn btn-download" onclick="downloadData()">⬇️ Download Excel</button>
+                    <button class="btn btn-delete-all" onclick="deleteAllData('tableBody1')">🗑️ Hapus Semua</button>
+                    <button class="btn btn-download" onclick="downloadData('dataTable1', 'Data_Outstanding_GOTW_TAB1.xlsx')">⬇️ Download Excel</button>
                 </div>
             </div>
 
-            <table id="dataTable">
+            <table id="dataTable1">
                 <thead>
                     <tr>
                         <th>Document Number</th>
@@ -278,7 +96,6 @@
                         <th>Created At</th>
                         <th>Part Supply</th>
                         <th>NAMA SPAREPART</th>
-                        
                         <th class="info-header">SURAT JALAN</th>
                         <th class="info-header">BUKTI BUKU</th>
                         <th class="info-header">NAMA KOMPONEN</th>
@@ -297,35 +114,125 @@
                         <th>Aksi</th>
                     </tr>
                 </thead>
-                <tbody id="tableBody"></tbody>
+                <tbody id="tableBody1"></tbody>
             </table>
 
             <div class="pagination">
                 <button class="btn-back">⬅ Back</button>
                 <span>Halaman 1 dari 1</span>
                 <div>
-                    Baris per halaman: 
-                    <select>
-                        <option>15</option>
-                        <option>25</option>
-                        <option>50</option>
-                    </select>
+                    Baris per halaman:
+                    <select><option>15</option><option>25</option><option>50</option></select>
                     <button class="page-btn">Next ➡</button>
                 </div>
             </div>
         </div>
+
+        <!-- ================= TAB 2 (INFO PENGIRIMAN ONLY) ================= -->
+        <div class="content-box tab-pane" id="tab2">
+            <div class="header-actions">
+                <div class="action-group-left">
+                    <div style="display: flex; gap: 10px;">
+                        <input type="file" id="fileInputPengiriman2" accept=".xlsx, .xls" style="display: none;" onchange="uploadPengirimanTab(event, 'tableBody2', 'fileInputPengiriman2')">
+                        <button class="btn btn-upload-info" onclick="document.getElementById('fileInputPengiriman2').click()">🚚 Upload Info Pengiriman</button>
+                    </div>
+                    <span class="info-text">*File Excel minimal memiliki salah satu header: <b>SURAT JALAN</b>, <b>NAMA KOMPONEN</b>, <b>JML</b>, <b>SAT</b>, <b>KETERANGAN</b>, dll. Setiap baris Excel akan ditampilkan langsung di tabel ini.</span>
+                </div>
+                <div class="action-group-right">
+                    <button class="btn btn-delete-all" onclick="deleteAllData('tableBody2')">🗑️ Hapus Semua</button>
+                    <button class="btn btn-download" onclick="downloadData('dataTable2', 'Data_Info_Pengiriman_TAB2.xlsx')">⬇️ Download Excel</button>
+                </div>
+            </div>
+
+            <table id="dataTable2">
+                <thead>
+                    <tr>
+                        <th class="info-header">SURAT JALAN</th>
+                        <th class="info-header">BUKTI BUKU</th>
+                        <th class="info-header">NAMA KOMPONEN</th>
+                        <th class="info-header">JML</th>
+                        <th class="info-header">SAT</th>
+                        <th class="info-header">KETERANGAN</th>
+                        <th class="info-header">NO ORD</th>
+                        <th class="info-header">TGL SJL/KRM ASS</th>
+                        <th class="info-header">KIRIM VIA</th>
+                        <th class="info-header">NOMER RESI/TRUK</th>
+                        <th class="info-header">NAMA DRIVER</th>
+                        <th class="info-header">TGL KRM DR GBJ/PAKET</th>
+                        <th class="info-header">NOMER CONTAINER</th>
+                        <th class="info-header">NOMER SEAL</th>
+                        <th class="info-header">GOTW</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody2"></tbody>
+            </table>
+
+            <div class="pagination">
+                <button class="btn-back">⬅ Back</button>
+                <span>Halaman 1 dari 1</span>
+                <div>
+                    Baris per halaman:
+                    <select><option>15</option><option>25</option><option>50</option></select>
+                    <button class="page-btn">Next ➡</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TAB 3 (7 KOLOM UTAMA ONLY) ================= -->
+        <div class="content-box tab-pane" id="tab3">
+            <div class="header-actions">
+                <div class="action-group-left">
+                    <div style="display: flex; gap: 10px;">
+                        <input type="file" id="fileInput3" accept=".xlsx, .xls" style="display: none;" onchange="uploadData(event, 'tableBody3', 'fileInput3', 'tab3')">
+                        <button class="btn btn-upload" onclick="document.getElementById('fileInput3').click()">📁 Upload Data Utama</button>
+                    </div>
+                    <span class="info-text">*Format Excel: Document Number | Quantity Delivery Order | Base Unit | Request Number | Created At | Part Supply | NAMA SPAREPART</span>
+                </div>
+                <div class="action-group-right">
+                    <button class="btn btn-delete-all" onclick="deleteAllData('tableBody3')">🗑️ Hapus Semua</button>
+                    <button class="btn btn-download" onclick="downloadData('dataTable3', 'Data_Utama_TAB3.xlsx')">⬇️ Download Excel</button>
+                </div>
+            </div>
+
+            <table id="dataTable3">
+                <thead>
+                    <tr>
+                        <th>Document Number</th>
+                        <th>Quantity Delivery Order</th>
+                        <th>Base Unit</th>
+                        <th>Request Number</th>
+                        <th>Created At</th>
+                        <th>Part Supply</th>
+                        <th>NAMA SPAREPART</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody3"></tbody>
+            </table>
+
+            <div class="pagination">
+                <button class="btn-back">⬅ Back</button>
+                <span>Halaman 1 dari 1</span>
+                <div>
+                    Baris per halaman:
+                    <select><option>15</option><option>25</option><option>50</option></select>
+                    <button class="page-btn">Next ➡</button>
+                </div>
+            </div>
+        </div>
+
     </main>
 
     <footer class="bottom-footer">
         &copy; 2026 POLYTRON KUPANG. Sistem Outstanding Pengiriman ( GOTW ).
     </footer>
 
-    <!-- SPAN PENGUKUR TEKS TERSEMBUNYI -->
-    <span id="measureSpan" style="position:absolute; visibility:hidden; white-space:pre; font-family:Arial, sans-serif; font-size:12px; padding:3px 5px;"></span>
-
     <script>
-        // --- DATA AWAL ---
-        const initialData = [
+        // ==========================================
+        // DATA AWAL TAB 1
+        // ==========================================
+        const initialData1 = [
             ["1240209659", "12", "EA", "ORD6KPGB14TS", "27/11/2026", "WK-006400-30K", "LF COMPRESSOR BAIXUE NH33R40A (A)"],
             ["1240209659", "12", "EA", "ORD6KPGB14TS", "27/11/2026", "WK-014200-30F", "COMPRESSOR SIBERIA GFF57AT (AL)"],
             ["1240209659", "12", "EA", "ORD6KPGB15TS", "27/11/2026", "EK-007522-0AA", "GEAR BOX XPB52-99S (7KG)"],
@@ -336,80 +243,51 @@
             ["1240210953", "1", "EA", "ORD6KPGB05TS", "12/12/2026", "XW-030000-02V", "COMPRESSOR VFA090CY1 W/O MODULE_26"]
         ];
 
+        const initialData2 = [];
+        const initialData3 = [];
+
+        const TOTAL_COLUMNS_TAB1 = 23;
+        const TOTAL_COLUMNS_TAB2 = 16;
+        const TOTAL_COLUMNS_TAB3 = 8;
+
         // ==========================================
-        // FUNGSI NORMALISASI NOMOR DOKUMEN / BUKTI BUKU
+        // TAB SWITCH
         // ==========================================
-        function normalizeDocNum(val) {
+        function switchTab(tabNumber, btn) {
+            document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+            document.getElementById("tab" + tabNumber).classList.add("active");
+            document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+        }
+
+        // ==========================================
+        // NORMALISASI ANGKA/DOC NUM
+        // ==========================================
+        function toDocNum(val) {
             if (val === undefined || val === null) return "";
-            let str = String(val).trim();
-            // Hapus .0 di belakang angka dari Excel (misal 1240209659.0)
-            str = str.replace(/\.0+$/, "");
-            // Hapus spasi, kutip, dan karakter non-alfanumerik untuk perbandingan
-            return str.replace(/[^0-9A-Za-z]/g, "").toUpperCase();
-        }
-
-        // Ekstrak nomor yang cocok dengan docNumber dari isi sel BUKTI BUKU (bisa berisi 1 atau beberapa nomor)
-        function extractMatchingBuktiBuku(rawCellValue, docNumber) {
-            if (rawCellValue === undefined || rawCellValue === null) return null;
-            
-            let targetNorm = normalizeDocNum(docNumber);
-            if (!targetNorm) return null;
-
-            let str = String(rawCellValue).trim();
-            if (str === "" || str === "-") return null;
-
-            // 1. Cek langsung keseluruhan nilai setelah normalisasi
-            if (normalizeDocNum(str) === targetNorm) {
-                return docNumber;
+            if (typeof val === 'number') {
+                if (Number.isInteger(val)) return val.toFixed(0);
+                return String(val);
             }
-
-            // 2. Jika berisi beberapa deretan nomor (dipisah koma, spasi, slash, baris baru, titik koma)
-            // Cari token yang setelah normalisasi sama dengan Document Number
-            let tokens = str.split(/[,;/\s\r\n]+/);
-            for (let token of tokens) {
-                if (normalizeDocNum(token) === targetNorm) {
-                    return docNumber; // Kembalikan nomor yang sesuai (atau token.trim())
-                }
+            let s = String(val).trim();
+            if (/^[\d.]+e[+-]?\d+$/i.test(s)) {
+                let n = Number(s);
+                if (!isNaN(n) && Number.isInteger(n)) return n.toFixed(0);
             }
-
-            // 3. Jika di dalam teks panjang mengandung deretan angka dokumen tersebut persis
-            // (misal "SJ-1240209659" atau gabungan)
-            let digitsOnlyTarget = targetNorm.replace(/[^0-9]/g, "");
-            let digitsOnlyStr = str.replace(/[^0-9]/g, "");
-            if (digitsOnlyTarget && digitsOnlyStr === digitsOnlyTarget) {
-                return docNumber;
-            }
-
-            return null; // Tidak cocok
+            return s;
         }
 
         // ==========================================
-        // FUNGSI AUTO-RESIZE INPUT
-        // ==========================================
-        function autoResizeInput(input) {
-            let measureSpan = document.getElementById("measureSpan");
-            if (!measureSpan) return;
-            
-            let textToMeasure = input.value || input.placeholder || " ";
-            measureSpan.innerText = textToMeasure;
-            
-            let newWidth = Math.max(measureSpan.offsetWidth + 12, 35);
-            input.style.width = newWidth + "px";
-        }
-
-        // ==========================================
-        // FUNGSI FORMAT TANGGAL OTOMATIS
+        // FORMAT TANGGAL
         // ==========================================
         function parseAndFormatDate(val) {
-            if (val === undefined || val === null || val === "") return "";
-            
+            if (val === undefined || val === null || val === "") return "-";
             if (val instanceof Date) {
                 let d = String(val.getDate()).padStart(2, '0');
                 let m = String(val.getMonth() + 1).padStart(2, '0');
                 let y = val.getFullYear();
                 return `${d}/${m}/${y}`;
             }
-
             if (typeof val === 'number') {
                 let date = new Date(Math.round((val - 25569) * 86400 * 1000));
                 let d = String(date.getDate()).padStart(2, '0');
@@ -417,386 +295,492 @@
                 let y = date.getFullYear();
                 return `${d}/${m}/${y}`;
             }
-            
             if (typeof val === 'string') {
-                let trimmed = val.trim();
-                if (trimmed === "" || trimmed === "-") return "";
-                let date = new Date(trimmed);
-                if (!isNaN(date.getTime()) && trimmed.includes('-')) {
+                let date = new Date(val);
+                if (!isNaN(date.getTime()) && val.includes('-')) {
                     let d = String(date.getDate()).padStart(2, '0');
                     let m = String(date.getMonth() + 1).padStart(2, '0');
                     let y = date.getFullYear();
                     return `${d}/${m}/${y}`;
                 }
-                return trimmed;
+                return val;
             }
             return val;
         }
 
         // ==========================================
-        // HELPER: BUAT KOLOM INPUT MANUAL (AUTO WIDTH)
+        // RENDER TABEL
         // ==========================================
-        function createEditableCell(value = "", isShort = false, customPlaceholder = "-") {
-            let td = document.createElement("td");
-            let input = document.createElement("input");
-            input.type = "text";
-            input.className = "cell-input" + (isShort ? " short-input" : "");
-            input.placeholder = customPlaceholder;
-            input.value = (value === "-" || value === undefined || value === null) ? "" : value;
-            
-            input.addEventListener("input", function() {
-                autoResizeInput(this);
-            });
-            
-            td.appendChild(input);
-            setTimeout(() => autoResizeInput(input), 0);
-            
-            return td;
-        }
+        function renderTable(tbodyId, rows, mode) {
+            const tbody = document.getElementById(tbodyId);
+            const isTab1 = (mode === 'tab1');
+            const isTab2 = (mode === 'tab2');
+            const isTab3 = (mode === 'tab3');
 
-        // ==========================================
-        // HELPER: BUAT BARIS LENGKAP
-        // ==========================================
-        function buildRow(mainData) {
-            let tr = document.createElement("tr");
+            let totalCols = TOTAL_COLUMNS_TAB1;
+            if (isTab2) totalCols = TOTAL_COLUMNS_TAB2;
+            if (isTab3) totalCols = TOTAL_COLUMNS_TAB3;
 
-            // 1. 7 Kolom Data Utama
-            mainData.forEach(data => {
-                let td = document.createElement("td");
-                td.innerText = data;
-                tr.appendChild(td);
-            });
-
-            let docNumber = String(mainData[0] || "").trim();
-
-            // 2. 15 Kolom Info Pengiriman
-            tr.appendChild(createEditableCell("")); // 7: SURAT JALAN
-            tr.appendChild(createEditableCell(docNumber)); // 8: BUKTI BUKU = Document Number default
-            tr.appendChild(createEditableCell("")); // 9: NAMA KOMPONEN
-            tr.appendChild(createEditableCell("", true)); // 10: JML
-            tr.appendChild(createEditableCell("", true)); // 11: SAT
-            tr.appendChild(createEditableCell("")); // 12: KETERANGAN
-            tr.appendChild(createEditableCell("")); // 13: NO ORD
-            tr.appendChild(createEditableCell("", false, "DD/MM/YYYY")); // 14: TGL SJL/KRM ASS
-            tr.appendChild(createEditableCell("")); // 15: KIRIM VIA
-            tr.appendChild(createEditableCell("")); // 16: NOMER RESI/TRUK
-            tr.appendChild(createEditableCell("")); // 17: NAMA DRIVER
-            tr.appendChild(createEditableCell("", false, "DD/MM/YYYY")); // 18: TGL KRM DR GBJ/PAKET
-            tr.appendChild(createEditableCell("")); // 19: NOMER CONTAINER
-            tr.appendChild(createEditableCell("")); // 20: NOMER SEAL
-            tr.appendChild(createEditableCell("")); // 21: GOTW
-
-            // 3. Kolom Aksi
-            let tdAction = document.createElement("td");
-            tdAction.style.textAlign = "center";
-            tdAction.innerHTML = '<button class="btn-delete" onclick="deleteRow(this)">🗑️ Hapus</button>';
-            tr.appendChild(tdAction);
-
-            setTimeout(() => {
-                tr.querySelectorAll("input.cell-input").forEach(inp => autoResizeInput(inp));
-            }, 0);
-
-            return tr;
-        }
-
-        // --- INISIALISASI TABEL ---
-        function renderInitialTable() {
-            let tbody = document.getElementById("tableBody");
             tbody.innerHTML = "";
 
-            initialData.forEach(row => {
-                tbody.appendChild(buildRow(row));
-            });
-        }
-
-        window.onload = renderInitialTable;
-
-        // ==========================================
-        // FUNGSI HAPUS SATU BARIS
-        // ==========================================
-        function deleteRow(button) {
-            if (confirm("Apakah Anda yakin ingin menghapus data ini?")) {
-                let row = button.closest("tr");
-                row.remove();
-            }
-        }
-
-        // ==========================================
-        // FUNGSI HAPUS SEMUA BARIS
-        // ==========================================
-        function deleteAllData() {
-            let tbody = document.getElementById("tableBody");
-            if (tbody.rows.length === 0) {
-                alert("Tabel sudah kosong, tidak ada data untuk dihapus.");
+            if (!rows || rows.length === 0) {
+                const trEmpty = document.createElement("tr");
+                trEmpty.className = "empty-row";
+                trEmpty.innerHTML = '<td colspan="' + totalCols + '">Belum ada data. Silakan klik "📁 Upload Data Utama".</td>';
+                tbody.appendChild(trEmpty);
                 return;
             }
 
+            rows.forEach(row => {
+                const tr = document.createElement("tr");
+
+                if (isTab1) {
+                    row.forEach(d => {
+                        const td = document.createElement("td");
+                        td.innerText = d;
+                        tr.appendChild(td);
+                    });
+                    for (let i = 0; i < 15; i++) {
+                        const tdEmpty = document.createElement("td");
+                        tdEmpty.innerText = "-";
+                        tr.appendChild(tdEmpty);
+                    }
+                    tr.cells[8].innerText = tr.cells[0].innerText;
+                } else if (isTab2) {
+                    row.forEach(d => {
+                        const td = document.createElement("td");
+                        td.innerText = (d === undefined || d === null || d === "") ? "-" : d;
+                        tr.appendChild(td);
+                    });
+                } else {
+                    row.forEach(d => {
+                        const td = document.createElement("td");
+                        td.innerText = (d === undefined || d === null || d === "") ? "-" : d;
+                        tr.appendChild(td);
+                    });
+                }
+
+                const tdAction = document.createElement("td");
+                tdAction.style.textAlign = "center";
+                tdAction.innerHTML = '<button class="btn-delete" onclick="deleteRow(this)">🗑️ Hapus</button>';
+                tr.appendChild(tdAction);
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ==========================================
+        // INIT
+        // ==========================================
+        window.onload = function () {
+            renderTable("tableBody1", initialData1, "tab1");
+            renderTable("tableBody2", initialData2, "tab2");
+            renderTable("tableBody3", initialData3, "tab3");
+        };
+
+        // ==========================================
+        // HAPUS
+        // ==========================================
+        function deleteRow(button) {
+            if (confirm("Apakah Anda yakin ingin menghapus data ini?")) {
+                button.closest("tr").remove();
+            }
+        }
+
+        function deleteAllData(tbodyId) {
+            const tbody = document.getElementById(tbodyId);
+            const realRows = tbody.querySelectorAll("tr:not(.empty-row)");
+            if (realRows.length === 0) {
+                alert("Tabel sudah kosong, tidak ada data untuk dihapus.");
+                return;
+            }
             if (confirm("⚠️ PERINGATAN ⚠️\n\nApakah Anda yakin ingin menghapus SEMUA data di tabel ini?\nTindakan ini tidak dapat dibatalkan.")) {
-                tbody.innerHTML = ""; 
+                const mode = (tbodyId === "tableBody1") ? "tab1" : (tbodyId === "tableBody2" ? "tab2" : "tab3");
+                renderTable(tbodyId, [], mode);
                 alert("Semua data berhasil dihapus.");
             }
         }
 
         // ==========================================
-        // FUNGSI DOWNLOAD DATA
+        // DOWNLOAD
         // ==========================================
-        function downloadData() {
-            let table = document.getElementById("dataTable");
-            let data = [];
-
-            let headers = [];
-            let ths = table.querySelectorAll("thead th");
-            for (let i = 0; i < 22; i++) {
-                headers.push(ths[i].innerText.trim());
+        function downloadData(tableId, fileName) {
+            const table = document.getElementById(tableId);
+            const realRows = table.querySelectorAll("tbody tr:not(.empty-row)");
+            if (realRows.length === 0) {
+                alert("Tidak ada data untuk didownload.");
+                return;
             }
-            data.push(headers);
-
-            let rows = table.querySelectorAll("tbody tr");
-            rows.forEach(tr => {
-                let rowData = [];
-                for (let i = 0; i < 22; i++) {
-                    let cell = tr.cells[i];
-                    let input = cell.querySelector("input");
-                    if (input) {
-                        let val = input.value.trim();
-                        rowData.push(val === "" ? "-" : val);
-                    } else {
-                        rowData.push(cell.innerText.trim());
-                    }
-                }
-                data.push(rowData);
+            const cloneTable = table.cloneNode(true);
+            cloneTable.querySelectorAll("tr").forEach(row => {
+                const lastCell = row.querySelector("th:last-child, td:last-child");
+                if (lastCell) lastCell.remove();
             });
-
-            let wb = XLSX.utils.book_new();
-            let ws = XLSX.utils.aoa_to_sheet(data);
-            XLSX.utils.book_append_sheet(wb, ws, "Outstanding GOTW");
-            XLSX.writeFile(wb, "Data_Outstanding_GOTW.xlsx");
+            cloneTable.querySelectorAll("tr.empty-row").forEach(r => r.remove());
+            const wb = XLSX.utils.table_to_book(cloneTable, { sheet: "Data Sparepart" });
+            XLSX.writeFile(wb, fileName);
         }
 
         // ==========================================
-        // FUNGSI UPLOAD DATA UTAMA
+        // UPLOAD DATA UTAMA (TAB 1 & TAB 3)
         // ==========================================
-        function uploadData(event) {
-            let file = event.target.files[0];
+        function uploadData(event, tbodyId, inputId, mode) {
+            const file = event.target.files[0];
             if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: true, defval: "" });
 
-            let reader = new FileReader();
-            reader.onload = function(e) {
-                let data = new Uint8Array(e.target.result);
-                let workbook = XLSX.read(data, {type: 'array', cellDates: true});
-                let worksheet = workbook.Sheets[workbook.SheetNames[0]];
-                let jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1, raw: false});
-                
-                let tbody = document.getElementById("tableBody");
-                tbody.innerHTML = ""; 
-
+                const rows = [];
                 for (let i = 1; i < jsonData.length; i++) {
-                    let rowData = jsonData[i];
-                    if (!rowData || rowData.length === 0 || rowData[0] === undefined) continue;
-
-                    let mainData = [];
+                    const rowData = jsonData[i];
+                    if (!rowData || rowData.length === 0 || rowData[0] === undefined || rowData[0] === "") continue;
+                    const arr = [];
                     for (let j = 0; j < 7; j++) {
                         let cellValue = rowData[j] !== undefined ? rowData[j] : "";
-                        if (j === 4) {
-                            cellValue = parseAndFormatDate(cellValue) || "-";
-                        }
-                        // Rapikan Document Number jika terbaca .0
-                        if (j === 0) {
-                            cellValue = String(cellValue).replace(/\.0+$/, "").trim();
-                        }
-                        mainData.push(cellValue);
+                        if (j === 0) cellValue = toDocNum(cellValue);
+                        else if (j === 4) cellValue = parseAndFormatDate(cellValue);
+                        else if (typeof cellValue === 'number' && Number.isInteger(cellValue)) cellValue = cellValue.toFixed(0);
+                        arr.push(cellValue);
                     }
-
-                    tbody.appendChild(buildRow(mainData));
+                    rows.push(arr);
                 }
-                alert("Upload Data Utama Berhasil!");
-                document.getElementById('fileInput').value = ''; 
+                renderTable(tbodyId, rows, mode);
+                alert("Upload Data Utama Berhasil! (" + rows.length + " baris)");
+                document.getElementById(inputId).value = '';
             };
-            reader.readAsArrayBuffer(file); 
+            reader.readAsArrayBuffer(file);
         }
 
         // ==========================================
-        // FUNGSI UPLOAD INFORMASI PENGIRIMAN (FILTER BUKTI BUKU)
+        // MAPPING KOLOM INFO PENGIRIMAN
         // ==========================================
-        function uploadPengiriman(event) {
-            let file = event.target.files[0];
+        function buildInfoColumnMapping(headerRow) {
+            return [
+                { idx: 0,  aliases: ["SURATJALAN", "SJ", "SURATJALANJALAN", "NOSJ"] },
+                { idx: 1,  aliases: ["BUKTIBUKU", "BUKTI"], onlyIfNonEmpty: true },
+                { idx: 2,  aliases: ["NAMAKOMPONEN", "KOMPONEN", "NAMABARANG"] },
+                { idx: 3,  aliases: ["JML", "JUMLAH", "QTY", "QUANTITY"] },
+                { idx: 4,  aliases: ["SAT", "SATUAN", "UNIT"] },
+                { idx: 5,  aliases: ["KETERANGAN", "KET", "NOTE", "CATATAN"] },
+                { idx: 6,  aliases: ["NOORD", "NOMORORD", "NOORDER"] },
+                { idx: 7,  aliases: ["TGLSJLKRMASS", "TGLSURATJALAN", "TANGGALSJ", "TGLSJ"], isDate: true },
+                { idx: 8,  aliases: ["KIRIMVIA", "VIA", "EKSPEDISI"] },
+                { idx: 9,  aliases: ["NOMERRESITRUK", "RESI", "NOMERRESI", "TRUK", "NOPOL"] },
+                { idx: 10, aliases: ["NAMADRIVER", "DRIVER", "PENGIRIM"] },
+                { idx: 11, aliases: ["TGLKRMDRGBJPAKET", "TGLKRM", "TANGGALKIRIM", "TGLPAKET"], isDate: true },
+                { idx: 12, aliases: ["NOMERCONTAINER", "CONTAINER", "NOCONTAINER"] },
+                { idx: 13, aliases: ["NOMERSEAL", "SEAL", "NOSEAL"] },
+                { idx: 14, aliases: ["GOTW", "STATUSGOTW", "GOT"] }
+            ].map(m => {
+                let foundIdx = -1;
+                for (let alias of m.aliases) {
+                    let i = headerRow.indexOf(alias);
+                    if (i !== -1) { foundIdx = i; break; }
+                }
+                return {
+                    idx: m.idx,
+                    excelIdx: foundIdx,
+                    isDate: m.isDate || false,
+                    onlyIfNonEmpty: m.onlyIfNonEmpty || false
+                };
+            });
+        }
+
+        // ==========================================
+        // CARI HEADER ROW (TAB 1 - wajib Document Number)
+        // ==========================================
+        function findHeaderRow(jsonData) {
+            const normalize = (str) => {
+                if (str === undefined || str === null) return "";
+                return String(str).toUpperCase().replace(/[^A-Z0-9]/g, "");
+            };
+            for (let r = 0; r < Math.min(10, jsonData.length); r++) {
+                const normalized = (jsonData[r] || []).map(h => normalize(h));
+                if (normalized.indexOf("DOCUMENTNUMBER") !== -1) {
+                    return { rowIdx: r, headerRow: normalized };
+                }
+            }
+            return null;
+        }
+
+        // ==========================================
+        // CARI HEADER ROW (FLEKSIBEL - untuk TAB 2)
+        // Tidak wajib Document Number. Cukup minimal 2 alias kolom info.
+        // ==========================================
+        function findInfoHeaderRow(jsonData) {
+            const normalize = (str) => {
+                if (str === undefined || str === null) return "";
+                return String(str).toUpperCase().replace(/[^A-Z0-9]/g, "");
+            };
+
+            const allAliases = [
+                "SURATJALAN", "SJ", "SURATJALANJALAN", "NOSJ",
+                "BUKTIBUKU", "BUKTI",
+                "NAMAKOMPONEN", "KOMPONEN", "NAMABARANG",
+                "JML", "JUMLAH", "QTY", "QUANTITY",
+                "SAT", "SATUAN", "UNIT",
+                "KETERANGAN", "KET", "NOTE", "CATATAN",
+                "NOORD", "NOMORORD", "NOORDER",
+                "TGLSJLKRMASS", "TGLSURATJALAN", "TANGGALSJ", "TGLSJ",
+                "KIRIMVIA", "VIA", "EKSPEDISI",
+                "NOMERRESITRUK", "RESI", "NOMERRESI", "TRUK", "NOPOL",
+                "NAMADRIVER", "DRIVER", "PENGIRIM",
+                "TGLKRMDRGBJPAKET", "TGLKRM", "TANGGALKIRIM", "TGLPAKET",
+                "NOMERCONTAINER", "CONTAINER", "NOCONTAINER",
+                "NOMERSEAL", "SEAL", "NOSEAL",
+                "GOTW", "STATUSGOTW", "GOT",
+                "DOCUMENTNUMBER"
+            ];
+
+            for (let r = 0; r < Math.min(10, jsonData.length); r++) {
+                const normalized = (jsonData[r] || []).map(h => normalize(h));
+                let matchCount = 0;
+                for (let alias of allAliases) {
+                    if (normalized.indexOf(alias) !== -1) matchCount++;
+                }
+                // minimal 2 marker supaya yakin ini baris header
+                if (matchCount >= 2) {
+                    return { rowIdx: r, headerRow: normalized, matchCount: matchCount };
+                }
+            }
+            return null;
+        }
+
+        // ==========================================
+        // UPLOAD INFO PENGIRIMAN (TAB 1 - MATCH by DocNum)
+        // ==========================================
+        function uploadPengiriman(event, tbodyId, inputId) {
+            const file = event.target.files[0];
             if (!file) return;
 
-            let reader = new FileReader();
-            reader.onload = function(e) {
-                let data = new Uint8Array(e.target.result);
-                let workbook = XLSX.read(data, {type: 'array', cellDates: true});
-                let worksheet = workbook.Sheets[workbook.SheetNames[0]];
-                let jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1, raw: false});
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: true, defval: "" });
 
                 if (jsonData.length === 0) {
                     alert("File Excel kosong atau format tidak sesuai.");
                     return;
                 }
 
-                let normalizeHeader = (str) => {
-                    if (str === undefined || str === null) return "";
-                    return String(str).toUpperCase().replace(/[^A-Z0-9]/g, "");
-                };
-                
-                let headerRow = jsonData[0].map(h => normalizeHeader(h));
-
-                let docNumIndex = headerRow.indexOf("DOCUMENTNUMBER");
-                if (docNumIndex === -1) {
-                    alert("GAGAL: Kolom 'Document Number' tidak ditemukan di file Excel.\nPastikan nama header di Excel Anda adalah 'Document Number'.");
+                const headerInfo = findHeaderRow(jsonData);
+                if (!headerInfo) {
+                    alert("GAGAL: Kolom 'Document Number' tidak ditemukan di file Excel.\nPastikan ada header 'Document Number' di 10 baris pertama.");
                     return;
                 }
 
-                let colMapping = [
-                    { tableIdx: 7,  aliases: ["SURATJALAN", "SJ", "SURATJALANJALAN"] },
-                    { tableIdx: 8,  aliases: ["BUKTIBUKU", "BUKTI", "BUKUBUKTI"] }, // Akan difilter khusus
-                    { tableIdx: 9,  aliases: ["NAMAKOMPONEN", "KOMPONEN", "NAMABARANG"] },
-                    { tableIdx: 10, aliases: ["JML", "JUMLAH", "QTY", "QUANTITY"] },
-                    { tableIdx: 11, aliases: ["SAT", "SATUAN", "UNIT"] },
-                    { tableIdx: 12, aliases: ["KETERANGAN", "KET", "NOTE", "CATATAN"] },
-                    { tableIdx: 13, aliases: ["NOORD", "NOMORORD", "NOORDER"] },
-                    { tableIdx: 14, aliases: ["TGLSJLKRMASS", "TGLSURATJALAN", "TANGGALSJ", "TGLSJ"], isDate: true },
-                    { tableIdx: 15, aliases: ["KIRIMVIA", "VIA", "EKSPEDISI"] },
-                    { tableIdx: 16, aliases: ["NOMERRESITRUK", "RESI", "NOMERRESI", "TRUK", "NOPOL"] },
-                    { tableIdx: 17, aliases: ["NAMADRIVER", "DRIVER", "PENGIRIM"] },
-                    { tableIdx: 18, aliases: ["TGLKRMDRGBJPAKET", "TGLKRM", "TANGGALKIRIM", "TGLPAKET"], isDate: true },
-                    { tableIdx: 19, aliases: ["NOMERCONTAINER", "CONTAINER", "NOCONTAINER"] },
-                    { tableIdx: 20, aliases: ["NOMERSEAL", "SEAL", "NOSEAL"] },
-                    { tableIdx: 21, aliases: ["GOTW", "STATUSGOTW"] }
-                ];
+                const headerRowIdx = headerInfo.rowIdx;
+                const headerRow = headerInfo.headerRow;
+                const docNumIndex = headerRow.indexOf("DOCUMENTNUMBER");
 
-                let matchedMapping = colMapping.map(map => {
-                    let foundIdx = -1;
-                    for (let alias of map.aliases) {
-                        let idx = headerRow.indexOf(alias);
-                        if (idx !== -1) {
-                            foundIdx = idx;
-                            break;
-                        }
-                    }
-                    return { tableIdx: map.tableIdx, excelIdx: foundIdx, isDate: map.isDate || false };
-                });
+                const baseMapping = buildInfoColumnMapping(headerRow);
+                const matchedMapping = baseMapping.map(m => ({
+                    tableIdx: m.idx + 7,
+                    excelIdx: m.excelIdx,
+                    isDate: m.isDate,
+                    onlyIfNonEmpty: m.onlyIfNonEmpty
+                }));
 
-                let excelDataGrouped = {};
-                for (let i = 1; i < jsonData.length; i++) {
-                    let row = jsonData[i];
+                const excelDataGrouped = {};
+                for (let i = headerRowIdx + 1; i < jsonData.length; i++) {
+                    const row = jsonData[i];
                     if (!row || row.length === 0) continue;
-                    
-                    // Normalisasi Document Number dari Excel
-                    let docNumRaw = row[docNumIndex];
-                    let docNumKey = normalizeDocNum(docNumRaw);
-                    
-                    if (docNumKey && docNumKey !== "UNDEFINED" && docNumKey !== "") {
-                        if (!excelDataGrouped[docNumKey]) {
-                            excelDataGrouped[docNumKey] = [];
-                        }
-                        excelDataGrouped[docNumKey].push(row);
+                    const docNum = toDocNum(row[docNumIndex]);
+                    if (docNum && docNum !== "undefined") {
+                        if (!excelDataGrouped[docNum]) excelDataGrouped[docNum] = [];
+                        excelDataGrouped[docNum].push(row);
                     }
                 }
 
-                let tableRows = document.querySelectorAll("#tableBody tr");
+                const excelKeys = Object.keys(excelDataGrouped);
+                const tableRows = document.querySelectorAll("#" + tbodyId + " tr");
                 let matchCount = 0;
-                let buktiBukuMatchedCount = 0;
-                let buktiBukuRejectedCount = 0;
-                let usedCount = {};
+                const usedCount = {};
+                const filledColumns = {};
 
                 tableRows.forEach(tr => {
-                    let docNumHTMLRaw = String(tr.cells[0].innerText).trim();
-                    let docNumHTMLKey = normalizeDocNum(docNumHTMLRaw);
+                    if (tr.classList.contains("empty-row") || tr.cells.length < TOTAL_COLUMNS_TAB1) return;
 
-                    // Pastikan BUKTI BUKU default terisi Document Number jika kosong
-                    let buktiInput = tr.cells[8].querySelector("input");
-                    if (buktiInput && buktiInput.value.trim() === "") {
-                        buktiInput.value = docNumHTMLRaw;
-                        autoResizeInput(buktiInput);
+                    const docNumHTML = toDocNum(tr.cells[0].innerText);
+
+                    if (!tr.cells[8].innerText || tr.cells[8].innerText === "-") {
+                        tr.cells[8].innerText = docNumHTML;
                     }
 
-                    if (excelDataGrouped[docNumHTMLKey]) {
-                        let currentIndex = usedCount[docNumHTMLKey] || 0;
-                        let availableRows = excelDataGrouped[docNumHTMLKey];
-                        
-                        if (currentIndex < availableRows.length) {
-                            let matchedData = availableRows[currentIndex];
-                            
-                            matchedMapping.forEach(map => {
-                                if (map.excelIdx !== -1) {
-                                    let cellValue = matchedData[map.excelIdx];
-                                    
-                                    if (cellValue === undefined || cellValue === null || String(cellValue).trim() === "") {
-                                        cellValue = "";
-                                    } else if (map.isDate) {
-                                        cellValue = parseAndFormatDate(cellValue);
-                                    } else {
-                                        cellValue = String(cellValue).trim();
-                                    }
-
-                                    // ====================================================
-                                    // KHUSUS KOLOM BUKTI BUKU (tableIdx === 8):
-                                    // Hanya masuk jika nilainya sama dengan Document Number
-                                    // ====================================================
-                                    if (map.tableIdx === 8) {
-                                        let targetInput = tr.cells[8].querySelector("input");
-                                        
-                                        if (cellValue === "") {
-                                            // Jika di Excel kosong, tetap pakai Document Number
-                                            if (targetInput) {
-                                                targetInput.value = docNumHTMLRaw;
-                                                autoResizeInput(targetInput);
-                                            }
-                                            return;
-                                        }
-
-                                        // Filter: cek apakah angka di BUKTI BUKU cocok dengan Document Number baris ini
-                                        let matchedBukti = extractMatchingBuktiBuku(cellValue, docNumHTMLRaw);
-                                        
-                                        if (matchedBukti !== null) {
-                                            // Cocok -> masukkan (bernilai sama dengan Document Number)
-                                            if (targetInput) {
-                                                targetInput.value = matchedBukti;
-                                                autoResizeInput(targetInput);
-                                            }
-                                            buktiBukuMatchedCount++;
-                                        } else {
-                                            // Tidak cocok -> tolak, pertahankan Document Number
-                                            if (targetInput) {
-                                                targetInput.value = docNumHTMLRaw;
-                                                autoResizeInput(targetInput);
-                                            }
-                                            buktiBukuRejectedCount++;
-                                        }
-                                        return; // Selesai untuk kolom BUKTI BUKU
-                                    }
-
-                                    // Kolom selain BUKTI BUKU
-                                    let targetInput = tr.cells[map.tableIdx].querySelector("input");
-                                    if (targetInput) {
-                                        targetInput.value = cellValue;
-                                        autoResizeInput(targetInput);
-                                    } else {
-                                        tr.cells[map.tableIdx].innerText = cellValue || "-";
-                                    }
+                    let matchedKey = null;
+                    if (excelDataGrouped[docNumHTML]) {
+                        matchedKey = docNumHTML;
+                    } else {
+                        const htmlNum = Number(String(docNumHTML).replace(/[^0-9]/g, ''));
+                        if (!isNaN(htmlNum) && String(htmlNum) !== "0") {
+                            for (let key in excelDataGrouped) {
+                                const keyNum = Number(String(key).replace(/[^0-9]/g, ''));
+                                if (!isNaN(keyNum) && keyNum === htmlNum) {
+                                    matchedKey = key;
+                                    break;
                                 }
+                            }
+                        }
+                    }
+
+                    if (matchedKey) {
+                        const currentIndex = usedCount[matchedKey] || 0;
+                        const availableRows = excelDataGrouped[matchedKey];
+                        if (currentIndex < availableRows.length) {
+                            const matchedData = availableRows[currentIndex];
+                            matchedMapping.forEach(map => {
+                                if (map.excelIdx === -1) return;
+                                let cellValue = matchedData[map.excelIdx];
+                                const isEmpty = (cellValue === undefined || cellValue === null || String(cellValue).trim() === "");
+                                if (map.onlyIfNonEmpty && isEmpty) return;
+                                if (isEmpty) {
+                                    cellValue = "-";
+                                } else if (map.isDate) {
+                                    cellValue = parseAndFormatDate(cellValue);
+                                } else if (typeof cellValue === 'number' && Number.isInteger(cellValue)) {
+                                    cellValue = cellValue.toFixed(0);
+                                }
+                                tr.cells[map.tableIdx].innerText = cellValue;
+                                filledColumns[map.tableIdx] = (filledColumns[map.tableIdx] || 0) + 1;
                             });
-                            
-                            usedCount[docNumHTMLKey] = currentIndex + 1;
+                            usedCount[matchedKey] = currentIndex + 1;
                             matchCount++;
                         }
                     }
                 });
 
                 if (matchCount > 0) {
-                    let msg = `Berhasil! Data informasi pengiriman berhasil dimasukkan ke ${matchCount} baris.`;
-                    if (buktiBukuMatchedCount > 0 || buktiBukuRejectedCount > 0) {
-                        msg += `\n\nFilter BUKTI BUKU:\n- Cocok dengan Document Number: ${buktiBukuMatchedCount}\n- Ditolak (tidak sama, dipertahankan Document Number): ${buktiBukuRejectedCount}`;
+                    const table = document.querySelector("#" + tbodyId).closest("table");
+                    const headers = table.querySelectorAll("thead th");
+                    const filledList = [];
+                    for (let idx in filledColumns) {
+                        const i = parseInt(idx);
+                        if (filledColumns[i] > 0) {
+                            filledList.push("✓ " + headers[i].innerText + " (" + filledColumns[i] + " baris)");
+                        }
                     }
-                    alert(msg);
+                    alert("Berhasil! Data info pengiriman dimasukkan ke " + matchCount + " baris.\n\nKolom terisi:\n" + filledList.join("\n"));
                 } else {
-                    alert("GAGAL: Tidak ada data yang cocok.\n\nPenyebab umum:\n1. Isi kolom 'Document Number' di Excel BEDA dengan yang di tabel web.\n2. File Excel yang diupload bukan file Info Pengiriman.");
+                    alert("GAGAL: Tidak ada data yang cocok.\n\n" +
+                        "Document Number ditemukan di Excel: " + excelKeys.length + " item.\n" +
+                        "Contoh: " + excelKeys.slice(0, 5).join(", ") + "\n\n" +
+                        "Penyebab umum:\n1. Doc Number di Excel BEDA dengan tabel web.\n2. Tabel masih kosong (upload Data Utama dulu).");
                 }
-                
-                document.getElementById('fileInputPengiriman').value = ''; 
+
+                document.getElementById(inputId).value = '';
             };
-            reader.readAsArrayBuffer(file); 
+            reader.readAsArrayBuffer(file);
+        }
+
+        // ==========================================
+        // UPLOAD INFO PENGIRIMAN (TAB 2 - FLEKSIBEL)
+        // Tidak wajib Document Number. Deteksi header dari alias kolom info.
+        // ==========================================
+        function uploadPengirimanTab(event, tbodyId, inputId) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: true, defval: "" });
+
+                if (jsonData.length === 0) {
+                    alert("File Excel kosong atau format tidak sesuai.");
+                    return;
+                }
+
+                // --- FLEKSIBEL: deteksi header row dari alias kolom info ---
+                const headerInfo = findInfoHeaderRow(jsonData);
+                if (!headerInfo) {
+                    // Tampilkan header Excel yang terbaca untuk bantu diagnosa
+                    const sample = (jsonData[0] || []).slice(0, 10).map(h => String(h || "").trim()).filter(Boolean);
+                    alert("GAGAL: Header Excel tidak dikenali.\n\n" +
+                        "Header yang terbaca di baris 1:\n" + (sample.join(" | ") || "(kosong)") + "\n\n" +
+                        "Pastikan file Excel memiliki minimal 2 header seperti:\n" +
+                        "• SURAT JALAN / SJ\n" +
+                        "• BUKTI BUKU\n" +
+                        "• NAMA KOMPONEN\n" +
+                        "• JML / QTY\n" +
+                        "• SAT / SATUAN\n" +
+                        "• KETERANGAN\n" +
+                        "• NO ORD\n" +
+                        "• KIRIM VIA\n" +
+                        "• NAMA DRIVER\n" +
+                        "• GOTW / GOT");
+                    return;
+                }
+
+                const headerRowIdx = headerInfo.rowIdx;
+                const headerRow = headerInfo.headerRow;
+
+                const matchedMapping = buildInfoColumnMapping(headerRow);
+
+                // Info berapa kolom yang cocok
+                const matchedCols = matchedMapping.filter(m => m.excelIdx !== -1);
+
+                if (matchedCols.length === 0) {
+                    alert("GAGAL: Header row ditemukan (baris " + (headerRowIdx + 1) + "), tetapi tidak ada kolom yang cocok dengan tabel.\n\n" +
+                        "Header Excel: " + headerRow.join(", "));
+                    return;
+                }
+
+                // --- Setiap baris Excel -> 1 baris tabel dengan 15 kolom info ---
+                const rows = [];
+                for (let i = headerRowIdx + 1; i < jsonData.length; i++) {
+                    const dataRow = jsonData[i];
+                    if (!dataRow || dataRow.length === 0) continue;
+
+                    // skip baris kosong total
+                    const hasData = dataRow.some(v => v !== undefined && v !== null && String(v).trim() !== "");
+                    if (!hasData) continue;
+
+                    const rowArr = [];
+                    matchedMapping.forEach(m => {
+                        if (m.excelIdx === -1) { rowArr.push("-"); return; }
+                        let val = dataRow[m.excelIdx];
+                        const isEmpty = (val === undefined || val === null || String(val).trim() === "");
+                        if (isEmpty) {
+                            rowArr.push("-");
+                        } else if (m.isDate) {
+                            rowArr.push(parseAndFormatDate(val));
+                        } else if (typeof val === 'number' && Number.isInteger(val)) {
+                            rowArr.push(val.toFixed(0));
+                        } else {
+                            rowArr.push(val);
+                        }
+                    });
+                    rows.push(rowArr);
+                }
+
+                if (rows.length === 0) {
+                    alert("Tidak ada data yang bisa dimuat.\nPastikan file Excel berisi baris data di bawah header.");
+                    return;
+                }
+
+                renderTable(tbodyId, rows, "tab2");
+
+                // Ringkasan kolom yang cocok
+                const matchedNames = matchedCols.map(m => {
+                    const headerLabel = document.querySelectorAll("#" + tbodyId).closest("table") ?
+                        null : null;
+                    return "✓ " + ["SURAT JALAN","BUKTI BUKU","NAMA KOMPONEN","JML","SAT","KETERANGAN","NO ORD","TGL SJL/KRM ASS","KIRIM VIA","NOMER RESI/TRUK","NAMA DRIVER","TGL KRM DR GBJ/PAKET","NOMER CONTAINER","NOMER SEAL","GOTW"][m.idx];
+                });
+
+                alert("Berhasil! " + rows.length + " baris info pengiriman dimuat ke TAB 2.\n\n" +
+                    "Kolom cocok (" + matchedCols.length + "/15):\n" + matchedNames.join("\n") +
+                    (matchedCols.length < 15 ? "\n\nKolom tidak cocok ditampilkan '-'." : ""));
+                document.getElementById(inputId).value = '';
+            };
+            reader.readAsArrayBuffer(file);
         }
     </script>
 </body>
