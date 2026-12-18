@@ -152,7 +152,7 @@
         table {
             width: auto;
             min-width: 100%;
-            table-layout: auto; /* Kolom menyesuaikan panjang konten */
+            table-layout: auto;
             border-collapse: collapse;
             font-size: 12px; 
             white-space: nowrap; 
@@ -189,7 +189,7 @@
             color: #333;
             border-radius: 3px;
             transition: border-color 0.2s, background-color 0.2s;
-            field-sizing: content; /* Dukungan native modern browser */
+            field-sizing: content;
         }
         .cell-input:hover {
             border-color: #999;
@@ -259,7 +259,7 @@
                         <input type="file" id="fileInputPengiriman" accept=".xlsx, .xls" style="display: none;" onchange="uploadPengiriman(event)">
                         <button class="btn btn-upload-info" onclick="document.getElementById('fileInputPengiriman').click()">🚚 Upload Info Pengiriman</button>
                     </div>
-                    <span class="info-text">*Syarat Upload Info Pengiriman: File Excel wajib memiliki kolom <b>Document Number</b>. Kolom pengiriman juga bisa diisi manual langsung di tabel.</span>
+                    <span class="info-text">*Syarat Upload Info Pengiriman: File Excel wajib memiliki kolom <b>Document Number</b>. Kolom BUKTI BUKU otomatis difilter hanya nomor yang sama dengan Document Number.</span>
                 </div>
                 
                 <div class="action-group-right">
@@ -320,7 +320,7 @@
         &copy; 2026 POLYTRON KUPANG. Sistem Outstanding Pengiriman ( GOTW ).
     </footer>
 
-    <!-- SPAN PENGUKUR TEKS TERSEMBUNYI (UNTUK AUTO WIDTH INPUT) -->
+    <!-- SPAN PENGUKUR TEKS TERSEMBUNYI -->
     <span id="measureSpan" style="position:absolute; visibility:hidden; white-space:pre; font-family:Arial, sans-serif; font-size:12px; padding:3px 5px;"></span>
 
     <script>
@@ -337,17 +337,62 @@
         ];
 
         // ==========================================
-        // FUNGSI AUTO-RESIZE INPUT (MENGIKUTI PANJANG TEKS)
+        // FUNGSI NORMALISASI NOMOR DOKUMEN / BUKTI BUKU
+        // ==========================================
+        function normalizeDocNum(val) {
+            if (val === undefined || val === null) return "";
+            let str = String(val).trim();
+            // Hapus .0 di belakang angka dari Excel (misal 1240209659.0)
+            str = str.replace(/\.0+$/, "");
+            // Hapus spasi, kutip, dan karakter non-alfanumerik untuk perbandingan
+            return str.replace(/[^0-9A-Za-z]/g, "").toUpperCase();
+        }
+
+        // Ekstrak nomor yang cocok dengan docNumber dari isi sel BUKTI BUKU (bisa berisi 1 atau beberapa nomor)
+        function extractMatchingBuktiBuku(rawCellValue, docNumber) {
+            if (rawCellValue === undefined || rawCellValue === null) return null;
+            
+            let targetNorm = normalizeDocNum(docNumber);
+            if (!targetNorm) return null;
+
+            let str = String(rawCellValue).trim();
+            if (str === "" || str === "-") return null;
+
+            // 1. Cek langsung keseluruhan nilai setelah normalisasi
+            if (normalizeDocNum(str) === targetNorm) {
+                return docNumber;
+            }
+
+            // 2. Jika berisi beberapa deretan nomor (dipisah koma, spasi, slash, baris baru, titik koma)
+            // Cari token yang setelah normalisasi sama dengan Document Number
+            let tokens = str.split(/[,;/\s\r\n]+/);
+            for (let token of tokens) {
+                if (normalizeDocNum(token) === targetNorm) {
+                    return docNumber; // Kembalikan nomor yang sesuai (atau token.trim())
+                }
+            }
+
+            // 3. Jika di dalam teks panjang mengandung deretan angka dokumen tersebut persis
+            // (misal "SJ-1240209659" atau gabungan)
+            let digitsOnlyTarget = targetNorm.replace(/[^0-9]/g, "");
+            let digitsOnlyStr = str.replace(/[^0-9]/g, "");
+            if (digitsOnlyTarget && digitsOnlyStr === digitsOnlyTarget) {
+                return docNumber;
+            }
+
+            return null; // Tidak cocok
+        }
+
+        // ==========================================
+        // FUNGSI AUTO-RESIZE INPUT
         // ==========================================
         function autoResizeInput(input) {
             let measureSpan = document.getElementById("measureSpan");
             if (!measureSpan) return;
             
-            // Gunakan isi value, atau placeholder jika kosong
             let textToMeasure = input.value || input.placeholder || " ";
             measureSpan.innerText = textToMeasure;
             
-            // Hitung lebar + sedikit buffer untuk kursor dan border
             let newWidth = Math.max(measureSpan.offsetWidth + 12, 35);
             input.style.width = newWidth + "px";
         }
@@ -399,14 +444,11 @@
             input.placeholder = customPlaceholder;
             input.value = (value === "-" || value === undefined || value === null) ? "" : value;
             
-            // Event listener setiap kali user mengetik agar kotak melebar/menyempit otomatis
             input.addEventListener("input", function() {
                 autoResizeInput(this);
             });
             
             td.appendChild(input);
-            
-            // Atur lebar awal setelah elemen dibuat
             setTimeout(() => autoResizeInput(input), 0);
             
             return td;
@@ -418,7 +460,7 @@
         function buildRow(mainData) {
             let tr = document.createElement("tr");
 
-            // 1. 7 Kolom Data Utama (Teks Statis mengikuti panjang teks)
+            // 1. 7 Kolom Data Utama
             mainData.forEach(data => {
                 let td = document.createElement("td");
                 td.innerText = data;
@@ -427,35 +469,29 @@
 
             let docNumber = String(mainData[0] || "").trim();
 
-            // 2. 15 Kolom Info Pengiriman (Input Manual Auto-Width)
-            let tdSJ = createEditableCell("");
-            tr.appendChild(tdSJ);
+            // 2. 15 Kolom Info Pengiriman
+            tr.appendChild(createEditableCell("")); // 7: SURAT JALAN
+            tr.appendChild(createEditableCell(docNumber)); // 8: BUKTI BUKU = Document Number default
+            tr.appendChild(createEditableCell("")); // 9: NAMA KOMPONEN
+            tr.appendChild(createEditableCell("", true)); // 10: JML
+            tr.appendChild(createEditableCell("", true)); // 11: SAT
+            tr.appendChild(createEditableCell("")); // 12: KETERANGAN
+            tr.appendChild(createEditableCell("")); // 13: NO ORD
+            tr.appendChild(createEditableCell("", false, "DD/MM/YYYY")); // 14: TGL SJL/KRM ASS
+            tr.appendChild(createEditableCell("")); // 15: KIRIM VIA
+            tr.appendChild(createEditableCell("")); // 16: NOMER RESI/TRUK
+            tr.appendChild(createEditableCell("")); // 17: NAMA DRIVER
+            tr.appendChild(createEditableCell("", false, "DD/MM/YYYY")); // 18: TGL KRM DR GBJ/PAKET
+            tr.appendChild(createEditableCell("")); // 19: NOMER CONTAINER
+            tr.appendChild(createEditableCell("")); // 20: NOMER SEAL
+            tr.appendChild(createEditableCell("")); // 21: GOTW
 
-            // BUKTI BUKU: otomatis isi Document Number
-            let tdBukti = createEditableCell(docNumber);
-            tr.appendChild(tdBukti);
-
-            tr.appendChild(createEditableCell("")); // NAMA KOMPONEN
-            tr.appendChild(createEditableCell("", true)); // JML (rata tengah)
-            tr.appendChild(createEditableCell("", true)); // SAT (rata tengah)
-            tr.appendChild(createEditableCell("")); // KETERANGAN
-            tr.appendChild(createEditableCell("")); // NO ORD
-            tr.appendChild(createEditableCell("", false, "DD/MM/YYYY")); // TGL SJL/KRM ASS
-            tr.appendChild(createEditableCell("")); // KIRIM VIA
-            tr.appendChild(createEditableCell("")); // NOMER RESI/TRUK
-            tr.appendChild(createEditableCell("")); // NAMA DRIVER
-            tr.appendChild(createEditableCell("", false, "DD/MM/YYYY")); // TGL KRM DR GBJ/PAKET
-            tr.appendChild(createEditableCell("")); // NOMER CONTAINER
-            tr.appendChild(createEditableCell("")); // NOMER SEAL
-            tr.appendChild(createEditableCell("")); // GOTW
-
-            // 3. Kolom Aksi (Index 22)
+            // 3. Kolom Aksi
             let tdAction = document.createElement("td");
             tdAction.style.textAlign = "center";
             tdAction.innerHTML = '<button class="btn-delete" onclick="deleteRow(this)">🗑️ Hapus</button>';
             tr.appendChild(tdAction);
 
-            // Resize semua input di baris ini setelah masuk ke DOM
             setTimeout(() => {
                 tr.querySelectorAll("input.cell-input").forEach(inp => autoResizeInput(inp));
             }, 0);
@@ -502,13 +538,12 @@
         }
 
         // ==========================================
-        // FUNGSI DOWNLOAD DATA (MEMBACA INPUT MANUAL)
+        // FUNGSI DOWNLOAD DATA
         // ==========================================
         function downloadData() {
             let table = document.getElementById("dataTable");
             let data = [];
 
-            // 1. Ambil Header (22 kolom, tanpa kolom Aksi)
             let headers = [];
             let ths = table.querySelectorAll("thead th");
             for (let i = 0; i < 22; i++) {
@@ -516,7 +551,6 @@
             }
             data.push(headers);
 
-            // 2. Ambil isi baris
             let rows = table.querySelectorAll("tbody tr");
             rows.forEach(tr => {
                 let rowData = [];
@@ -533,7 +567,6 @@
                 data.push(rowData);
             });
 
-            // 3. Buat Workbook Excel
             let wb = XLSX.utils.book_new();
             let ws = XLSX.utils.aoa_to_sheet(data);
             XLSX.utils.book_append_sheet(wb, ws, "Outstanding GOTW");
@@ -567,6 +600,10 @@
                         if (j === 4) {
                             cellValue = parseAndFormatDate(cellValue) || "-";
                         }
+                        // Rapikan Document Number jika terbaca .0
+                        if (j === 0) {
+                            cellValue = String(cellValue).replace(/\.0+$/, "").trim();
+                        }
                         mainData.push(cellValue);
                     }
 
@@ -579,7 +616,7 @@
         }
 
         // ==========================================
-        // FUNGSI UPLOAD INFORMASI PENGIRIMAN
+        // FUNGSI UPLOAD INFORMASI PENGIRIMAN (FILTER BUKTI BUKU)
         // ==========================================
         function uploadPengiriman(event) {
             let file = event.target.files[0];
@@ -597,12 +634,12 @@
                     return;
                 }
 
-                let normalize = (str) => {
+                let normalizeHeader = (str) => {
                     if (str === undefined || str === null) return "";
                     return String(str).toUpperCase().replace(/[^A-Z0-9]/g, "");
                 };
                 
-                let headerRow = jsonData[0].map(h => normalize(h));
+                let headerRow = jsonData[0].map(h => normalizeHeader(h));
 
                 let docNumIndex = headerRow.indexOf("DOCUMENTNUMBER");
                 if (docNumIndex === -1) {
@@ -612,7 +649,7 @@
 
                 let colMapping = [
                     { tableIdx: 7,  aliases: ["SURATJALAN", "SJ", "SURATJALANJALAN"] },
-                    { tableIdx: 8,  aliases: ["BUKTIBUKU", "BUKTI", "BUKUBUKTI"] },
+                    { tableIdx: 8,  aliases: ["BUKTIBUKU", "BUKTI", "BUKUBUKTI"] }, // Akan difilter khusus
                     { tableIdx: 9,  aliases: ["NAMAKOMPONEN", "KOMPONEN", "NAMABARANG"] },
                     { tableIdx: 10, aliases: ["JML", "JUMLAH", "QTY", "QUANTITY"] },
                     { tableIdx: 11, aliases: ["SAT", "SATUAN", "UNIT"] },
@@ -645,32 +682,38 @@
                     let row = jsonData[i];
                     if (!row || row.length === 0) continue;
                     
-                    let docNum = String(row[docNumIndex]).trim();
-                    if (docNum && docNum !== "undefined" && docNum !== "") {
-                        if (!excelDataGrouped[docNum]) {
-                            excelDataGrouped[docNum] = [];
+                    // Normalisasi Document Number dari Excel
+                    let docNumRaw = row[docNumIndex];
+                    let docNumKey = normalizeDocNum(docNumRaw);
+                    
+                    if (docNumKey && docNumKey !== "UNDEFINED" && docNumKey !== "") {
+                        if (!excelDataGrouped[docNumKey]) {
+                            excelDataGrouped[docNumKey] = [];
                         }
-                        excelDataGrouped[docNum].push(row);
+                        excelDataGrouped[docNumKey].push(row);
                     }
                 }
 
                 let tableRows = document.querySelectorAll("#tableBody tr");
                 let matchCount = 0;
+                let buktiBukuMatchedCount = 0;
+                let buktiBukuRejectedCount = 0;
                 let usedCount = {};
 
                 tableRows.forEach(tr => {
-                    let docNumHTML = String(tr.cells[0].innerText).trim();
+                    let docNumHTMLRaw = String(tr.cells[0].innerText).trim();
+                    let docNumHTMLKey = normalizeDocNum(docNumHTMLRaw);
 
-                    // Pastikan BUKTI BUKU default terisi Document Number JIKA masih kosong
+                    // Pastikan BUKTI BUKU default terisi Document Number jika kosong
                     let buktiInput = tr.cells[8].querySelector("input");
                     if (buktiInput && buktiInput.value.trim() === "") {
-                        buktiInput.value = docNumHTML;
+                        buktiInput.value = docNumHTMLRaw;
                         autoResizeInput(buktiInput);
                     }
 
-                    if (excelDataGrouped[docNumHTML]) {
-                        let currentIndex = usedCount[docNumHTML] || 0;
-                        let availableRows = excelDataGrouped[docNumHTML];
+                    if (excelDataGrouped[docNumHTMLKey]) {
+                        let currentIndex = usedCount[docNumHTMLKey] || 0;
+                        let availableRows = excelDataGrouped[docNumHTMLKey];
                         
                         if (currentIndex < availableRows.length) {
                             let matchedData = availableRows[currentIndex];
@@ -687,29 +730,66 @@
                                         cellValue = String(cellValue).trim();
                                     }
 
-                                    // Jika kolom BUKTI BUKU kosong di excel, biarkan isi default/docNum
-                                    if (map.tableIdx === 8 && cellValue === "") {
-                                        return;
+                                    // ====================================================
+                                    // KHUSUS KOLOM BUKTI BUKU (tableIdx === 8):
+                                    // Hanya masuk jika nilainya sama dengan Document Number
+                                    // ====================================================
+                                    if (map.tableIdx === 8) {
+                                        let targetInput = tr.cells[8].querySelector("input");
+                                        
+                                        if (cellValue === "") {
+                                            // Jika di Excel kosong, tetap pakai Document Number
+                                            if (targetInput) {
+                                                targetInput.value = docNumHTMLRaw;
+                                                autoResizeInput(targetInput);
+                                            }
+                                            return;
+                                        }
+
+                                        // Filter: cek apakah angka di BUKTI BUKU cocok dengan Document Number baris ini
+                                        let matchedBukti = extractMatchingBuktiBuku(cellValue, docNumHTMLRaw);
+                                        
+                                        if (matchedBukti !== null) {
+                                            // Cocok -> masukkan (bernilai sama dengan Document Number)
+                                            if (targetInput) {
+                                                targetInput.value = matchedBukti;
+                                                autoResizeInput(targetInput);
+                                            }
+                                            buktiBukuMatchedCount++;
+                                        } else {
+                                            // Tidak cocok -> tolak, pertahankan Document Number
+                                            if (targetInput) {
+                                                targetInput.value = docNumHTMLRaw;
+                                                autoResizeInput(targetInput);
+                                            }
+                                            buktiBukuRejectedCount++;
+                                        }
+                                        return; // Selesai untuk kolom BUKTI BUKU
                                     }
-                                    
+
+                                    // Kolom selain BUKTI BUKU
                                     let targetInput = tr.cells[map.tableIdx].querySelector("input");
                                     if (targetInput) {
                                         targetInput.value = cellValue;
-                                        autoResizeInput(targetInput); // Sesuaikan lebar dengan teks baru dari Excel
+                                        autoResizeInput(targetInput);
                                     } else {
                                         tr.cells[map.tableIdx].innerText = cellValue || "-";
                                     }
                                 }
                             });
                             
-                            usedCount[docNumHTML] = currentIndex + 1;
+                            usedCount[docNumHTMLKey] = currentIndex + 1;
                             matchCount++;
                         }
                     }
                 });
 
                 if (matchCount > 0) {
-                    alert(`Berhasil! Data informasi pengiriman berhasil dimasukkan ke ${matchCount} baris.`);
+                    let msg = `Berhasil! Data informasi pengiriman berhasil dimasukkan ke ${matchCount} baris.`;
+                    if (buktiBukuMatchedCount > 0 || buktiBukuRejectedCount > 0) {
+                        msg += `\n\nFilter BUKTI BUKU:\n- Cocok dengan Document Number: ${buktiBukuMatchedCount}\n- Ditolak (tidak sama, dipertahankan Document Number): ${buktiBukuRejectedCount}`;
+                    }
+                    alert(msg);
                 } else {
                     alert("GAGAL: Tidak ada data yang cocok.\n\nPenyebab umum:\n1. Isi kolom 'Document Number' di Excel BEDA dengan yang di tabel web.\n2. File Excel yang diupload bukan file Info Pengiriman.");
                 }
