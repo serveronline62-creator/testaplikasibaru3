@@ -148,9 +148,11 @@
             display: block;
         }
 
-        /* --- TABLE STYLE --- */
+        /* --- TABLE STYLE (AUTO WIDTH MENGIKUTI TEKS) --- */
         table {
-            width: 100%;
+            width: auto;
+            min-width: 100%;
+            table-layout: auto; /* Kolom menyesuaikan panjang konten */
             border-collapse: collapse;
             font-size: 12px; 
             white-space: nowrap; 
@@ -159,6 +161,7 @@
             border: 1px solid #ddd;
             padding: 6px 8px;
             text-align: left;
+            width: auto;
         }
         th {
             background-color: #cc0000;
@@ -173,19 +176,20 @@
         tr:nth-child(even) { background-color: #f9f9f9; }
         tr:hover { background-color: #f1f1f1; }
 
-        /* --- INPUT MANUAL DI DALAM TABEL --- */
+        /* --- INPUT MANUAL DI DALAM TABEL (AUTO WIDTH) --- */
         .cell-input {
-            width: 100%;
-            min-width: 85px;
+            width: auto;
+            min-width: 40px;
             box-sizing: border-box;
             border: 1px solid #e0e0e0;
             background-color: #fafafa;
             font-family: Arial, sans-serif;
             font-size: 12px;
-            padding: 4px 6px;
+            padding: 3px 5px;
             color: #333;
             border-radius: 3px;
             transition: border-color 0.2s, background-color 0.2s;
+            field-sizing: content; /* Dukungan native modern browser */
         }
         .cell-input:hover {
             border-color: #999;
@@ -197,9 +201,7 @@
             outline: none;
             box-shadow: 0 0 0 2px rgba(0,123,255,0.15);
         }
-        /* Ukuran khusus untuk kolom pendek seperti JML, SAT */
         .cell-input.short-input {
-            min-width: 55px;
             text-align: center;
         }
 
@@ -318,6 +320,9 @@
         &copy; 2026 POLYTRON KUPANG. Sistem Outstanding Pengiriman ( GOTW ).
     </footer>
 
+    <!-- SPAN PENGUKUR TEKS TERSEMBUNYI (UNTUK AUTO WIDTH INPUT) -->
+    <span id="measureSpan" style="position:absolute; visibility:hidden; white-space:pre; font-family:Arial, sans-serif; font-size:12px; padding:3px 5px;"></span>
+
     <script>
         // --- DATA AWAL ---
         const initialData = [
@@ -330,6 +335,22 @@
             ["1240210240", "1", "KIT", "ORD6KPGB05S", "30/11/2026", "HC-167418-BAH10", "DOOR KIT WM 8KG W1L (M01) BLUE M161"],
             ["1240210953", "1", "EA", "ORD6KPGB05TS", "12/12/2026", "XW-030000-02V", "COMPRESSOR VFA090CY1 W/O MODULE_26"]
         ];
+
+        // ==========================================
+        // FUNGSI AUTO-RESIZE INPUT (MENGIKUTI PANJANG TEKS)
+        // ==========================================
+        function autoResizeInput(input) {
+            let measureSpan = document.getElementById("measureSpan");
+            if (!measureSpan) return;
+            
+            // Gunakan isi value, atau placeholder jika kosong
+            let textToMeasure = input.value || input.placeholder || " ";
+            measureSpan.innerText = textToMeasure;
+            
+            // Hitung lebar + sedikit buffer untuk kursor dan border
+            let newWidth = Math.max(measureSpan.offsetWidth + 12, 35);
+            input.style.width = newWidth + "px";
+        }
 
         // ==========================================
         // FUNGSI FORMAT TANGGAL OTOMATIS
@@ -368,16 +389,26 @@
         }
 
         // ==========================================
-        // HELPER: BUAT KOLOM INPUT MANUAL
+        // HELPER: BUAT KOLOM INPUT MANUAL (AUTO WIDTH)
         // ==========================================
-        function createEditableCell(value = "", isShort = false) {
+        function createEditableCell(value = "", isShort = false, customPlaceholder = "-") {
             let td = document.createElement("td");
             let input = document.createElement("input");
             input.type = "text";
             input.className = "cell-input" + (isShort ? " short-input" : "");
-            input.placeholder = "-";
+            input.placeholder = customPlaceholder;
             input.value = (value === "-" || value === undefined || value === null) ? "" : value;
+            
+            // Event listener setiap kali user mengetik agar kotak melebar/menyempit otomatis
+            input.addEventListener("input", function() {
+                autoResizeInput(this);
+            });
+            
             td.appendChild(input);
+            
+            // Atur lebar awal setelah elemen dibuat
+            setTimeout(() => autoResizeInput(input), 0);
+            
             return td;
         }
 
@@ -387,7 +418,7 @@
         function buildRow(mainData) {
             let tr = document.createElement("tr");
 
-            // 1. 7 Kolom Data Utama (Teks Statis)
+            // 1. 7 Kolom Data Utama (Teks Statis mengikuti panjang teks)
             mainData.forEach(data => {
                 let td = document.createElement("td");
                 td.innerText = data;
@@ -396,47 +427,38 @@
 
             let docNumber = String(mainData[0] || "").trim();
 
-            // 2. 15 Kolom Info Pengiriman (Input Manual)
-            // Index 7: SURAT JALAN
-            tr.appendChild(createEditableCell(""));
-            // Index 8: BUKTI BUKU -> Default sama dengan Document Number, tapi tetap bisa diedit manual
-            tr.appendChild(createEditableCell(docNumber));
-            // Index 9: NAMA KOMPONEN
-            tr.appendChild(createEditableCell(""));
-            // Index 10: JML (short)
-            tr.appendChild(createEditableCell("", true));
-            // Index 11: SAT (short)
-            tr.appendChild(createEditableCell("", true));
-            // Index 12: KETERANGAN
-            tr.appendChild(createEditableCell(""));
-            // Index 13: NO ORD
-            tr.appendChild(createEditableCell(""));
-            // Index 14: TGL SJL/KRM ASS (placeholder tanggal)
-            let tdTgl1 = createEditableCell("");
-            tdTgl1.querySelector("input").placeholder = "DD/MM/YYYY";
-            tr.appendChild(tdTgl1);
-            // Index 15: KIRIM VIA
-            tr.appendChild(createEditableCell(""));
-            // Index 16: NOMER RESI/TRUK
-            tr.appendChild(createEditableCell(""));
-            // Index 17: NAMA DRIVER
-            tr.appendChild(createEditableCell(""));
-            // Index 18: TGL KRM DR GBJ/PAKET
-            let tdTgl2 = createEditableCell("");
-            tdTgl2.querySelector("input").placeholder = "DD/MM/YYYY";
-            tr.appendChild(tdTgl2);
-            // Index 19: NOMER CONTAINER
-            tr.appendChild(createEditableCell(""));
-            // Index 20: NOMER SEAL
-            tr.appendChild(createEditableCell(""));
-            // Index 21: GOTW
-            tr.appendChild(createEditableCell(""));
+            // 2. 15 Kolom Info Pengiriman (Input Manual Auto-Width)
+            let tdSJ = createEditableCell("");
+            tr.appendChild(tdSJ);
+
+            // BUKTI BUKU: otomatis isi Document Number
+            let tdBukti = createEditableCell(docNumber);
+            tr.appendChild(tdBukti);
+
+            tr.appendChild(createEditableCell("")); // NAMA KOMPONEN
+            tr.appendChild(createEditableCell("", true)); // JML (rata tengah)
+            tr.appendChild(createEditableCell("", true)); // SAT (rata tengah)
+            tr.appendChild(createEditableCell("")); // KETERANGAN
+            tr.appendChild(createEditableCell("")); // NO ORD
+            tr.appendChild(createEditableCell("", false, "DD/MM/YYYY")); // TGL SJL/KRM ASS
+            tr.appendChild(createEditableCell("")); // KIRIM VIA
+            tr.appendChild(createEditableCell("")); // NOMER RESI/TRUK
+            tr.appendChild(createEditableCell("")); // NAMA DRIVER
+            tr.appendChild(createEditableCell("", false, "DD/MM/YYYY")); // TGL KRM DR GBJ/PAKET
+            tr.appendChild(createEditableCell("")); // NOMER CONTAINER
+            tr.appendChild(createEditableCell("")); // NOMER SEAL
+            tr.appendChild(createEditableCell("")); // GOTW
 
             // 3. Kolom Aksi (Index 22)
             let tdAction = document.createElement("td");
             tdAction.style.textAlign = "center";
             tdAction.innerHTML = '<button class="btn-delete" onclick="deleteRow(this)">🗑️ Hapus</button>';
             tr.appendChild(tdAction);
+
+            // Resize semua input di baris ini setelah masuk ke DOM
+            setTimeout(() => {
+                tr.querySelectorAll("input.cell-input").forEach(inp => autoResizeInput(inp));
+            }, 0);
 
             return tr;
         }
@@ -511,7 +533,7 @@
                 data.push(rowData);
             });
 
-            // 3. Buat Workbook Excel dari Array of Arrays
+            // 3. Buat Workbook Excel
             let wb = XLSX.utils.book_new();
             let ws = XLSX.utils.aoa_to_sheet(data);
             XLSX.utils.book_append_sheet(wb, ws, "Outstanding GOTW");
@@ -588,7 +610,6 @@
                     return;
                 }
 
-                // Mapping semua 15 kolom termasuk BUKTI BUKU
                 let colMapping = [
                     { tableIdx: 7,  aliases: ["SURATJALAN", "SJ", "SURATJALANJALAN"] },
                     { tableIdx: 8,  aliases: ["BUKTIBUKU", "BUKTI", "BUKUBUKTI"] },
@@ -644,6 +665,7 @@
                     let buktiInput = tr.cells[8].querySelector("input");
                     if (buktiInput && buktiInput.value.trim() === "") {
                         buktiInput.value = docNumHTML;
+                        autoResizeInput(buktiInput);
                     }
 
                     if (excelDataGrouped[docNumHTML]) {
@@ -673,6 +695,7 @@
                                     let targetInput = tr.cells[map.tableIdx].querySelector("input");
                                     if (targetInput) {
                                         targetInput.value = cellValue;
+                                        autoResizeInput(targetInput); // Sesuaikan lebar dengan teks baru dari Excel
                                     } else {
                                         tr.cells[map.tableIdx].innerText = cellValue || "-";
                                     }
